@@ -1,0 +1,157 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Page from '../components/Page'
+import {
+  cardClass,
+  dangerButton,
+  errorMessage,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from '../components/ui'
+import { useAuth } from '../hooks/useAuth'
+import { useCategories, useDeleteCategory, useSaveCategory } from '../hooks/useCategories'
+import { useHousehold, useMember, useMembers } from '../hooks/useHousehold'
+import { exportTransactionsCsv } from '../lib/csv'
+import { DEFAULT_COLORS } from '../lib/format'
+import { supabase } from '../lib/supabase'
+import type { Category, Kind, Transaction } from '../lib/types'
+
+function CategoryRow({ category }: { category: Category }) {
+  const save = useSaveCategory()
+  const remove = useDeleteCategory()
+  const [name, setName] = useState(category.name)
+  const [color, setColor] = useState(category.color ?? DEFAULT_COLORS[0])
+  const dirty = name.trim() !== category.name || color !== (category.color ?? DEFAULT_COLORS[0])
+
+  return (
+    <li className="flex items-center gap-2 py-2">
+      <input type="color" aria-label="Cor" className="h-10 w-10 shrink-0 rounded-lg border-0 bg-transparent p-0" value={color} onChange={(e) => setColor(e.target.value)} />
+      <input className={`${inputClass} !py-2`} value={name} onChange={(e) => setName(e.target.value)} />
+      {dirty && name.trim() ? (
+        <button className={`${primaryButton} !w-auto !px-3 !py-2 text-sm`} disabled={save.isPending} onClick={() => save.mutate({ id: category.id, name: name.trim(), kind: category.kind, color })}>
+          Salvar
+        </button>
+      ) : (
+        <button
+          className="px-2 text-xl text-slate-400"
+          aria-label="Apagar categoria"
+          disabled={remove.isPending}
+          onClick={() => {
+            if (confirm(`Apagar a categoria "${category.name}"? Lançamentos ficarão sem categoria.`)) remove.mutate(category.id)
+          }}
+        >
+          🗑️
+        </button>
+      )}
+    </li>
+  )
+}
+
+function NewCategory({ kind }: { kind: Kind }) {
+  const save = useSaveCategory()
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+
+  async function add() {
+    if (!name.trim()) return
+    setError('')
+    try {
+      await save.mutateAsync({ name: name.trim(), kind, color: DEFAULT_COLORS[Math.floor(Math.random() * DEFAULT_COLORS.length)] })
+      setName('')
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
+  return (
+    <div className="pt-2">
+      <div className="flex gap-2">
+        <input className={`${inputClass} !py-2`} placeholder="Nova categoria" value={name} onChange={(e) => setName(e.target.value)} />
+        <button className={`${secondaryButton} !py-2`} onClick={add} disabled={save.isPending}>Adicionar</button>
+      </div>
+      {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
+    </div>
+  )
+}
+
+export default function Settings() {
+  const { signOut, session } = useAuth()
+  const { data: member } = useMember()
+  const { data: household } = useHousehold(member?.household_id)
+  const { data: members = [] } = useMembers()
+  const { data: categories = [] } = useCategories()
+  const [copied, setCopied] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+
+  async function copyCode() {
+    if (!household) return
+    await navigator.clipboard.writeText(household.invite_code)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  async function exportCsv() {
+    setExporting(true)
+    setExportError('')
+    try {
+      const { data, error } = await supabase
+        .from('transactions')
+        .select('*, categories(name, color)')
+        .order('date', { ascending: false })
+      if (error) throw error
+      exportTransactionsCsv(data as Transaction[], Object.fromEntries(members.map((m) => [m.user_id, m.display_name])))
+    } catch (err) {
+      setExportError(errorMessage(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return (
+    <Page title="Configurações" action={<Link to="/" className="text-sm text-brand-700 underline">Voltar</Link>}>
+      <section className={cardClass}>
+        <h2 className="font-semibold">{household?.name ?? 'Financeiro'}</h2>
+        <p className="text-sm text-slate-500">
+          Membros: {members.map((m) => m.display_name).join(', ') || '—'} ({members.length}/2)
+        </p>
+        {household && members.length < 2 && (
+          <div className="mt-3">
+            <p className="text-sm text-slate-500">Código de convite para o outro membro:</p>
+            <div className="mt-1 flex items-center gap-2">
+              <code className="flex-1 rounded-lg bg-slate-100 px-3 py-2 text-lg tracking-widest">{household.invite_code}</code>
+              <button className={`${secondaryButton} !py-2`} onClick={copyCode}>{copied ? 'Copiado!' : 'Copiar'}</button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {(['expense', 'income'] as const).map((kind) => (
+        <section key={kind} className={`${cardClass} mt-4`}>
+          <h2 className="font-semibold">Categorias de {kind === 'expense' ? 'despesas' : 'entradas'}</h2>
+          <ul className="divide-y divide-slate-100">
+            {categories.filter((c) => c.kind === kind).map((c) => (
+              <CategoryRow key={`${c.id}-${c.name}-${c.color}`} category={c} />
+            ))}
+          </ul>
+          <NewCategory kind={kind} />
+        </section>
+      ))}
+
+      <section className={`${cardClass} mt-4`}>
+        <h2 className="font-semibold">Backup</h2>
+        <p className="mb-3 text-sm text-slate-500">Exporte todos os lançamentos em CSV, de preferência todo mês.</p>
+        <button className={`${secondaryButton} w-full`} onClick={exportCsv} disabled={exporting}>
+          {exporting ? 'Exportando…' : 'Exportar CSV'}
+        </button>
+        {exportError && <p className="mt-2 text-sm text-red-700">{exportError}</p>}
+      </section>
+
+      <section className="mt-4">
+        <p className="mb-2 text-center text-xs text-slate-500">Conectado como {session?.user.email}</p>
+        <button className={`${dangerButton} w-full`} onClick={signOut}>Sair</button>
+      </section>
+    </Page>
+  )
+}

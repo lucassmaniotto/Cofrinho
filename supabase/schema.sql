@@ -1,0 +1,165 @@
+-- Cofrinho em Dia: rode este arquivo inteiro no editor SQL do Supabase.
+
+create extension if not exists pgcrypto;
+
+create table households (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  invite_code text unique not null default substr(md5(random()::text), 1, 8),
+  created_at timestamptz not null default now()
+);
+
+create table members (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  household_id uuid not null references households(id) on delete cascade,
+  display_name text not null,
+  created_at timestamptz not null default now()
+);
+
+create table categories (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  name text not null,
+  kind text not null check (kind in ('income', 'expense')),
+  color text,
+  unique (household_id, name, kind)
+);
+
+create table recurring_rules (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  category_id uuid references categories(id),
+  description text not null,
+  amount numeric(12,2) not null check (amount > 0),
+  kind text not null check (kind in ('income', 'expense')),
+  day_of_month int not null check (day_of_month between 1 and 31),
+  start_date date not null,
+  end_date date,
+  active boolean not null default true,
+  created_by uuid references auth.users(id)
+);
+
+create table transactions (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  category_id uuid references categories(id),
+  recurring_rule_id uuid references recurring_rules(id) on delete set null,
+  kind text not null check (kind in ('income', 'expense')),
+  description text not null,
+  amount numeric(12,2) not null check (amount > 0),
+  date date not null,
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  unique (recurring_rule_id, date)
+);
+
+create index on transactions (household_id, date desc);
+
+-- Segurança (RLS)
+
+create or replace function my_household_id()
+returns uuid
+language sql stable security definer
+set search_path = public
+as $$
+  select household_id from members where user_id = auth.uid()
+$$;
+
+alter table households enable row level security;
+alter table members enable row level security;
+alter table categories enable row level security;
+alter table recurring_rules enable row level security;
+alter table transactions enable row level security;
+
+create policy households_select on households
+  for select using (id = my_household_id());
+
+create policy members_select on members
+  for select using (household_id = my_household_id());
+
+create policy categories_all on categories
+  for all using (household_id = my_household_id())
+  with check (household_id = my_household_id());
+
+create policy recurring_rules_all on recurring_rules
+  for all using (household_id = my_household_id())
+  with check (household_id = my_household_id());
+
+create policy transactions_all on transactions
+  for all using (household_id = my_household_id())
+  with check (household_id = my_household_id());
+
+-- Criar financeiro e entrar com código de convite
+
+create or replace function create_household(p_name text, p_display_name text)
+returns uuid
+language plpgsql security definer
+set search_path = public
+as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Não autenticado'; end if;
+  if exists (select 1 from members where user_id = auth.uid()) then
+    raise exception 'Você já pertence a um financeiro';
+  end if;
+  insert into households (name) values (p_name) returning id into v_id;
+  insert into members (user_id, household_id, display_name)
+    values (auth.uid(), v_id, p_display_name);
+  return v_id;
+end;
+$$;
+
+create or replace function join_household(p_code text, p_display_name text)
+returns uuid
+language plpgsql security definer
+set search_path = public
+as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Não autenticado'; end if;
+  if exists (select 1 from members where user_id = auth.uid()) then
+    raise exception 'Você já pertence a um financeiro';
+  end if;
+  select id into v_id from households where invite_code = trim(p_code);
+  if v_id is null then raise exception 'Código inválido'; end if;
+  if (select count(*) from members where household_id = v_id) >= 2 then
+    raise exception 'Este financeiro já tem 2 membros';
+  end if;
+  insert into members (user_id, household_id, display_name)
+    values (auth.uid(), v_id, p_display_name);
+  return v_id;
+end;
+$$;
+
+-- Geração idempotente das contas fixas do mês
+
+create or replace function generate_recurring(p_month date)
+returns int
+language plpgsql security definer
+set search_path = public
+as $$
+declare
+  v_first date := date_trunc('month', p_month)::date;
+  v_last date := (date_trunc('month', p_month) + interval '1 month' - interval '1 day')::date;
+  v_count int;
+begin
+  insert into transactions
+    (household_id, category_id, recurring_rule_id, kind, description, amount, date, created_by)
+  select r.household_id, r.category_id, r.id, r.kind, r.description, r.amount, d.due, r.created_by
+  from recurring_rules r
+  cross join lateral (
+    select v_first + (least(r.day_of_month, extract(day from v_last)::int) - 1) as due
+  ) d
+  where r.household_id = my_household_id()
+    and r.active
+    and d.due >= r.start_date
+    and (r.end_date is null or d.due <= r.end_date)
+  on conflict (recurring_rule_id, date) do nothing;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+-- Tempo real
+
+alter publication supabase_realtime add table transactions;
