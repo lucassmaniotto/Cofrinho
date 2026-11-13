@@ -2,6 +2,9 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 
 export const formatBRL = (value: number | string) => brl.format(Number(value))
 
+/** Mantém só dígitos, vírgula e ponto (inclusive ao colar). */
+export const sanitizeAmountInput = (input: string) => input.replace(/[^\d.,]/g, '')
+
 export function parseAmount(input: string): number {
   const cleaned = input.trim().replace(/\s/g, '').replace(/^R\$/, '')
   const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned

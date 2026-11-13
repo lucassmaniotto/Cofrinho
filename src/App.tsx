@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import BottomNav from './components/BottomNav'
+import ToastProvider from './components/ToastProvider'
 import { useAuth } from './hooks/useAuth'
 import { useMember } from './hooks/useHousehold'
 import { useRealtimeTransactions } from './hooks/useTransactions'
@@ -54,7 +55,8 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
+      <ToastProvider>
+        <Routes>
         <Route element={<Guard />}>
           <Route index element={<Home />} />
           <Route path="lancar" element={<NewTransaction />} />
@@ -71,7 +73,8 @@ export default function App() {
           <Route path="configuracoes" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
-      </Routes>
+        </Routes>
+      </ToastProvider>
     </BrowserRouter>
   )
 }

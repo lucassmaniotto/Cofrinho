@@ -6,7 +6,8 @@ import {
   useMostUsedCategories,
   useSaveTransaction,
 } from '../hooks/useTransactions'
-import { parseAmount, today } from '../lib/format'
+import { useToast } from '../hooks/useToast'
+import { formatBRL, parseAmount, sanitizeAmountInput, today } from '../lib/format'
 import type { Kind, Transaction } from '../lib/types'
 import { dangerButton, errorMessage, inputClass, labelClass, primaryButton } from './ui'
 import BusinessCheckbox from './BusinessCheckbox'
@@ -17,6 +18,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
   const { data: mostUsed } = useMostUsedCategories()
   const save = useSaveTransaction()
   const remove = useDeleteTransaction()
+  const toast = useToast()
 
   const [kind, setKind] = useState<Kind>(initial?.kind ?? 'expense')
   const [amount, setAmount] = useState(initial ? String(initial.amount).replace('.', ',') : '')
@@ -58,8 +60,17 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
         id: initial?.id,
         input: { kind, amount: value, category_id: categoryId, date, description: description.trim(), is_business: isBusiness },
       })
-      if (initial) navigate(-1)
-      else navigate('/', { replace: true })
+      const label = `${kind === 'income' ? 'Entrada' : 'Despesa'} de ${formatBRL(value)}`
+      if (initial) {
+        toast.show(`${label} atualizada.`, kind)
+        navigate(-1)
+      } else {
+        toast.show(`${label} lançada: ${description.trim()}`, kind)
+        setAmount('')
+        setDescription('')
+        setIsBusiness(false)
+        amountRef.current?.focus()
+      }
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -69,6 +80,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
     if (!initial || !confirm('Apagar este lançamento?')) return
     try {
       await remove.mutateAsync(initial.id)
+      toast.show('Lançamento apagado.', 'info')
       navigate(-1)
     } catch (err) {
       setError(errorMessage(err))
@@ -101,7 +113,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
           inputMode="decimal"
           placeholder="0,00"
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))}
         />
       </div>
 

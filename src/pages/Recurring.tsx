@@ -20,7 +20,7 @@ import {
   useToggleRule,
 } from '../hooks/useRecurringRules'
 import { useGenerateRecurring } from '../hooks/useTransactions'
-import { currentMonthKey, firstDayOfMonth, formatBRL, formatShortDate, parseAmount, today } from '../lib/format'
+import { currentMonthKey, firstDayOfMonth, formatBRL, formatShortDate, parseAmount, sanitizeAmountInput, today } from '../lib/format'
 import type { Kind, RecurringRule } from '../lib/types'
 
 function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () => void }) {
@@ -94,7 +94,7 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={labelClass} htmlFor="r-amount">Valor</label>
-          <input id="r-amount" inputMode="decimal" placeholder="0,00" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input id="r-amount" inputMode="decimal" placeholder="0,00" className={inputClass} value={amount} onChange={(e) => setAmount(sanitizeAmountInput(e.target.value))} />
         </div>
         <div>
           <label className={labelClass} htmlFor="r-day">Dia do mês</label>
