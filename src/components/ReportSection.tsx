@@ -6,22 +6,24 @@ export function ReportSection({
   icon: Icon,
   title,
   description,
+  className = '',
   children,
 }: {
   icon: IconType
   title: string
   description?: string
+  className?: string
   children: ReactNode
 }) {
   return (
-    <section className="mt-8">
+    <section className={`mt-8 flex flex-col ${className}`}>
       <header className="mb-3 px-1">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-800">
           <Icon aria-hidden className="text-brand-700" /> {title}
         </h2>
         {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
       </header>
-      {children}
+      <div className="flex-1 lg:*:h-full">{children}</div>
     </section>
   )
 }

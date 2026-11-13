@@ -13,9 +13,10 @@ interface Props {
   from: string
   to: string
   periodLabel: string
+  className?: string
 }
 
-export default function UserBalanceReport({ byUser, members, from, to, periodLabel }: Props) {
+export default function UserBalanceReport({ byUser, members, from, to, periodLabel, className }: Props) {
   const users = useMemo(() => {
     const names = new Map(members.map((m) => [m.user_id, m.display_name]))
     const ids = members.map((m) => m.user_id)
@@ -37,6 +38,7 @@ export default function UserBalanceReport({ byUser, members, from, to, periodLab
     <ReportSection
       icon={LuUsers}
       title="Saldo por pessoa"
+      className={className}
       description={`Lançamentos feitos por cada pessoa. O saldo contínuo soma todos os meses até ${formatMonth(to)}.`}
     >
       <ul className="space-y-3">

@@ -8,7 +8,7 @@ import TransactionList from '../components/TransactionList'
 import { inputClass } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
 import { useMembers } from '../hooks/useHousehold'
-import { useGenerateRecurring, useMonthlyTotals, useTransactions } from '../hooks/useTransactions'
+import { useGenerateRecurring, useMonthlyTotals, useMonthlyTotalsByUser, useTransactions } from '../hooks/useTransactions'
 import { cumulativeUntil } from '../lib/balance'
 import {
   currentMonthKey,
@@ -23,6 +23,7 @@ export default function Home() {
   const [month, setMonth] = useState(currentMonthKey)
   const [kindFilter, setKindFilter] = useState<Kind | 'all'>('all')
   const [categoryFilter, setCategoryFilter] = useState('')
+  const [userFilter, setUserFilter] = useState('')
 
   const { mutate: generate } = useGenerateRecurring()
   const generated = useRef(false)
@@ -41,19 +42,28 @@ export default function Home() {
   )
 
   const { data: monthlyTotals, isLoading: totalsLoading } = useMonthlyTotals()
-  const cumulative = useMemo(() => cumulativeUntil(monthlyTotals ?? {}, month), [monthlyTotals, month])
+  const { data: totalsByUser } = useMonthlyTotalsByUser()
+  const cumulative = useMemo(
+    () => cumulativeUntil((userFilter ? totalsByUser?.[userFilter] : monthlyTotals) ?? {}, month),
+    [userFilter, totalsByUser, monthlyTotals, month],
+  )
+
+  const byUser = useMemo(
+    () => (userFilter ? transactions.filter((t) => t.created_by === userFilter) : transactions),
+    [transactions, userFilter],
+  )
 
   const totals = useMemo(() => {
     let income = 0
     let expense = 0
-    for (const t of transactions) {
+    for (const t of byUser) {
       if (t.kind === 'income') income += Number(t.amount)
       else expense += Number(t.amount)
     }
     return { income, expense, balance: income - expense }
-  }, [transactions])
+  }, [byUser])
 
-  const filtered = transactions.filter(
+  const filtered = byUser.filter(
     (t) => (kindFilter === 'all' || t.kind === kindFilter) && (!categoryFilter || t.category_id === categoryFilter),
   )
 
@@ -100,7 +110,18 @@ export default function Home() {
         </p>
       </div>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <select
+          className={`${inputClass} col-span-2 !py-2 text-sm`}
+          aria-label="Filtrar por pessoa"
+          value={userFilter}
+          onChange={(e) => setUserFilter(e.target.value)}
+        >
+          <option value="">Todas as pessoas</option>
+          {members.map((m) => (
+            <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+          ))}
+        </select>
         <select
           className={`${inputClass} !py-2 text-sm`}
           aria-label="Filtrar por tipo"

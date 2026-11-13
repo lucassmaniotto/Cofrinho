@@ -10,13 +10,22 @@ export interface BusinessSummary {
   categories: CategoryTotal[]
 }
 
-export default function BusinessReport({ summary, totalExpense }: { summary: BusinessSummary; totalExpense: number }) {
+export default function BusinessReport({
+  summary,
+  totalExpense,
+  className,
+}: {
+  summary: BusinessSummary
+  totalExpense: number
+  className?: string
+}) {
   const share = totalExpense ? (summary.expense / totalExpense) * 100 : 0
 
   return (
     <ReportSection
       icon={LuBriefcaseBusiness}
       title="CNPJ"
+      className={className}
       description="Lançamentos marcados como CNPJ. Eles também já estão no saldo geral."
     >
       {summary.count === 0 ? (

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { LuChartLine, LuChartPie, LuTrendingDown, LuTrendingUp, LuWallet } from 'react-icons/lu'
 import BalanceChart from '../components/BalanceChart'
 import BusinessReport, { type BusinessSummary } from '../components/BusinessReport'
-import CategoryChart, { type CategoryTotal } from '../components/CategoryChart'
+import { type CategoryTotal } from '../components/CategoryChart'
+import CategoryPieChart from '../components/CategoryPieChart'
 import MonthPicker from '../components/MonthPicker'
 import Page from '../components/Page'
 import { ReportSection, Stat } from '../components/ReportSection'
@@ -113,45 +114,49 @@ export default function Reports() {
   const periodNoun = period === 'month' ? 'do mês' : 'do período'
 
   return (
-    <Page title="Relatórios">
-      <div className="mb-4 flex rounded-xl bg-slate-200 p-1">
-        {PERIODS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setPeriod(p.id)}
-            className={`flex-1 rounded-lg py-2 font-semibold ${period === p.id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500'}`}
-          >
-            {p.label}
-          </button>
-        ))}
+    <Page title="Relatórios" wide>
+      <div className="mx-auto max-w-xl lg:flex lg:max-w-none lg:items-start lg:justify-between lg:gap-6">
+        <div className="mb-4 flex rounded-xl bg-slate-200 p-1 lg:mb-0 lg:w-80">
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPeriod(p.id)}
+              className={`flex-1 rounded-lg py-2 font-semibold ${period === p.id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500'}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="lg:w-80">
+          <MonthPicker
+            value={anchor}
+            onChange={(key) => setAnchor(period === 'year' ? shiftMonth(key, key > anchor ? 11 : -11) : key)}
+          />
+          {period !== 'month' && (
+            <p className="mt-1 text-center text-xs text-slate-500">
+              {period === '3months' ? `Terminando em ${monthLabel(anchor)}` : `Ano de ${anchor.slice(0, 4)}`}
+            </p>
+          )}
+        </div>
       </div>
 
-      <MonthPicker
-        value={anchor}
-        onChange={(key) => setAnchor(period === 'year' ? shiftMonth(key, key > anchor ? 11 : -11) : key)}
-      />
-      {period !== 'month' && (
-        <p className="mt-1 text-center text-xs text-slate-500">
-          {period === '3months' ? `Terminando em ${monthLabel(anchor)}` : `Ano de ${anchor.slice(0, 4)}`}
-        </p>
-      )}
-
-      <div key={`${period}-${anchor}`} className="animate-fade-in">
-        <ReportSection icon={LuWallet} title="Resumo" description={`Visão geral ${periodNoun}.`}>
-          <div className={cardClass}>
-            <div className="grid grid-cols-3 gap-3">
+      <div key={`${period}-${anchor}`} className="animate-fade-in lg:grid lg:grid-cols-12 lg:gap-x-6">
+        <ReportSection icon={LuWallet} title="Resumo" description={`Visão geral ${periodNoun}.`} className="lg:col-span-12">
+          <div className={`${cardClass} lg:grid lg:grid-cols-4 lg:gap-x-6`}>
+            <div className="grid grid-cols-3 gap-3 lg:contents">
               <Stat label="Entradas" value={income} tone="income" />
               <Stat label="Despesas" value={expense} tone="expense" />
               <Stat label={`Saldo ${periodNoun}`} value={income - expense} tone="balance" />
             </div>
             {expenseDelta && (
-              <p className={`mt-3 text-xs ${expenseDelta.up ? 'text-red-600' : 'text-green-600'}`}>
+              <p className={`mt-3 text-xs lg:col-span-3 lg:col-start-1 lg:row-start-2 ${expenseDelta.up ? 'text-red-600' : 'text-green-600'}`}>
                 Despesas <Trend up={expenseDelta.up} /> {Math.abs(expenseDelta.pct).toFixed(0)}% vs {previousLabel} (
                 {formatBRL(previousExpense)})
               </p>
             )}
-            <div className="mt-3 border-t border-slate-100 pt-3">
+            <div className="mt-3 border-t border-slate-100 pt-3 lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
               <Stat
                 label={`Saldo contínuo até ${formatMonth(current.to)}`}
                 value={totalsLoading ? 0 : endCumulative}
@@ -167,6 +172,7 @@ export default function Reports() {
           icon={LuChartLine}
           title="Evolução do saldo"
           description={period === 'month' ? 'Saldo mensal e contínuo dos últimos 6 meses.' : 'Saldo mensal e contínuo mês a mês.'}
+          className="lg:col-span-7"
         >
           <div className={cardClass}>
             {totalsLoading ? (
@@ -201,14 +207,19 @@ export default function Reports() {
           </div>
         </ReportSection>
 
-        <ReportSection icon={LuChartPie} title="Despesas por categoria" description={`Onde o dinheiro foi ${periodNoun}.`}>
+        <ReportSection
+          icon={LuChartPie}
+          title="Despesas por categoria"
+          description={`Onde o dinheiro foi ${periodNoun}.`}
+          className="lg:col-span-5"
+        >
           {isLoading ? (
             <Skeleton rows={3} />
           ) : categoryRows.length === 0 ? (
             <p className={`${cardClass} text-center text-sm text-slate-500`}>Sem despesas neste período.</p>
           ) : (
             <div className={cardClass}>
-              <CategoryChart data={categoryRows} />
+              <CategoryPieChart data={categoryRows} />
               <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
                 {categoryRows.map((r) => {
                   const d = delta(r.total, previousMap.get(r.key)?.total ?? 0)
@@ -236,10 +247,17 @@ export default function Reports() {
         </ReportSection>
 
         {totalsByUser && (
-          <UserBalanceReport byUser={totalsByUser} members={members} from={current.from} to={current.to} periodLabel={periodNoun} />
+          <UserBalanceReport
+            byUser={totalsByUser}
+            members={members}
+            from={current.from}
+            to={current.to}
+            periodLabel={periodNoun}
+            className="lg:col-span-6"
+          />
         )}
 
-        {!isLoading && <BusinessReport summary={business} totalExpense={expense} />}
+        {!isLoading && <BusinessReport summary={business} totalExpense={expense} className="lg:col-span-6" />}
       </div>
     </Page>
   )
