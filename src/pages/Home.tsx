@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LuSettings } from 'react-icons/lu'
 import MonthPicker from '../components/MonthPicker'
 import Page from '../components/Page'
+import Skeleton from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { inputClass } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
 import { useMembers } from '../hooks/useHousehold'
-import { useGenerateRecurring, useTransactions } from '../hooks/useTransactions'
+import { useGenerateRecurring, useMonthlyTotals, useTransactions } from '../hooks/useTransactions'
+import { cumulativeUntil } from '../lib/balance'
 import {
   currentMonthKey,
   firstDayOfMonth,
   formatBRL,
+  formatMonth,
   lastDayOfMonth,
 } from '../lib/format'
 import type { Kind } from '../lib/types'
@@ -36,6 +40,9 @@ export default function Home() {
     [members],
   )
 
+  const { data: monthlyTotals, isLoading: totalsLoading } = useMonthlyTotals()
+  const cumulative = useMemo(() => cumulativeUntil(monthlyTotals ?? {}, month), [monthlyTotals, month])
+
   const totals = useMemo(() => {
     let income = 0
     let expense = 0
@@ -56,8 +63,8 @@ export default function Home() {
     <Page
       title="Cofrinho"
       action={
-        <Link to="/configuracoes" aria-label="Configurações" className="text-2xl">
-          ⚙️
+        <Link to="/configuracoes" aria-label="Configurações" className="text-2xl text-slate-500">
+          <LuSettings aria-hidden />
         </Link>
       }
     >
@@ -66,18 +73,31 @@ export default function Home() {
       <div className="mt-4 grid grid-cols-3 gap-2">
         <div className={card}>
           <p className="text-xs text-slate-500">Entradas</p>
-          <p className="text-sm font-bold text-green-600">{formatBRL(totals.income)}</p>
+          <p key={totals.income} className="animate-fade-in text-sm font-bold text-green-600">{formatBRL(totals.income)}</p>
         </div>
         <div className={card}>
           <p className="text-xs text-slate-500">Despesas</p>
-          <p className="text-sm font-bold text-red-600">{formatBRL(totals.expense)}</p>
+          <p key={totals.expense} className="animate-fade-in text-sm font-bold text-red-600">{formatBRL(totals.expense)}</p>
         </div>
         <div className={card}>
-          <p className="text-xs text-slate-500">Saldo</p>
-          <p className={`text-sm font-bold ${totals.balance < 0 ? 'text-red-600' : 'text-brand-700'}`}>
+          <p className="text-xs text-slate-500">Saldo do mês</p>
+          <p key={totals.balance} className={`animate-fade-in text-sm font-bold ${totals.balance < 0 ? 'text-red-600' : 'text-brand-700'}`}>
             {formatBRL(totals.balance)}
           </p>
         </div>
+      </div>
+
+      <div className={`${card} mt-2 flex items-center justify-between`}>
+        <div>
+          <p className="text-xs text-slate-500">Saldo contínuo</p>
+          <p className="text-[11px] text-slate-400">Soma do saldo de todos os meses até {formatMonth(month)}</p>
+        </div>
+        <p
+          key={totalsLoading ? 'loading' : cumulative}
+          className={`animate-fade-in text-base font-bold ${cumulative < 0 ? 'text-red-600' : 'text-brand-700'}`}
+        >
+          {totalsLoading ? '…' : formatBRL(cumulative)}
+        </p>
       </div>
 
       <div className="mt-4 flex gap-2">
@@ -111,9 +131,9 @@ export default function Home() {
 
       <div className="mt-4">
         {error ? (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Não foi possível carregar os lançamentos.</p>
+          <p role="alert" className="animate-fade-in rounded-lg bg-red-50 p-3 text-sm text-red-700">Não foi possível carregar os lançamentos.</p>
         ) : isLoading ? (
-          <p className="py-10 text-center text-slate-500">Carregando…</p>
+          <Skeleton rows={5} />
         ) : (
           <TransactionList transactions={filtered} memberNames={memberNames} />
         )}

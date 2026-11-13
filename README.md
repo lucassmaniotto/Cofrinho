@@ -4,7 +4,7 @@ PWA em React para duas pessoas lançarem e consultarem o mesmo financeiro em tem
 
 ## Rodando localmente
 
-1. No Supabase, rode [supabase/schema.sql](./supabase/schema.sql) no editor SQL.
+1. No Supabase, rode [supabase/schema.sql](./supabase/schema.sql) no editor SQL. Se o banco já existia, rode apenas as migrações novas de [supabase/migrations](./supabase/migrations) (ex.: `001_is_business.sql`, que adiciona a marcação de CNPJ).
 2. Copie `.env.example` para `.env` e preencha a URL e a chave `anon` (nunca a `service_role`).
 3. `npm install` e `npm run dev`.
 

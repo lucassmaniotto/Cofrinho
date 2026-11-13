@@ -1,14 +1,23 @@
 import { useMemo, useState } from 'react'
+import { LuChartLine, LuChartPie, LuTrendingDown, LuTrendingUp, LuWallet } from 'react-icons/lu'
+import BalanceChart from '../components/BalanceChart'
+import BusinessReport, { type BusinessSummary } from '../components/BusinessReport'
 import CategoryChart, { type CategoryTotal } from '../components/CategoryChart'
 import MonthPicker from '../components/MonthPicker'
 import Page from '../components/Page'
+import { ReportSection, Stat } from '../components/ReportSection'
+import Skeleton from '../components/Skeleton'
+import UserBalanceReport from '../components/UserBalanceReport'
 import { cardClass } from '../components/ui'
-import { useTransactions } from '../hooks/useTransactions'
+import { useMembers } from '../hooks/useHousehold'
+import { useMonthlyTotals, useMonthlyTotalsByUser, useTransactions } from '../hooks/useTransactions'
+import { buildBalanceRows } from '../lib/balance'
 import {
   currentMonthKey,
   DEFAULT_COLORS,
   firstDayOfMonth,
   formatBRL,
+  formatMonth,
   lastDayOfMonth,
   shiftMonth,
 } from '../lib/format'
@@ -40,34 +49,68 @@ function sumByCategory(expenses: Transaction[]) {
   return map
 }
 
+const sumAmounts = (rows: Transaction[]) => rows.reduce((s, t) => s + Number(t.amount), 0)
+
+const delta = (now: number, before: number) => {
+  if (before === 0) return null
+  const pct = ((now - before) / before) * 100
+  return { pct, up: pct > 0 }
+}
+
+const Trend = ({ up }: { up: boolean }) =>
+  up ? <LuTrendingUp className="inline" aria-label="aumento" /> : <LuTrendingDown className="inline" aria-label="redução" />
+
+const monthLabel = (key: string) => key.split('-').reverse().join('/')
+
 export default function Reports() {
   const [period, setPeriod] = useState<Period>('month')
   const [anchor, setAnchor] = useState(currentMonthKey)
 
   const current = rangeFor(period, anchor)
-  const prevAnchor = shiftMonth(current.to, -current.size)
-  const previous = { from: shiftMonth(current.from, -current.size), to: prevAnchor }
+  const previous = { from: shiftMonth(current.from, -current.size), to: shiftMonth(current.to, -current.size) }
 
   const { data: currentRows = [], isLoading } = useTransactions(firstDayOfMonth(current.from), lastDayOfMonth(current.to))
   const { data: previousRows = [] } = useTransactions(firstDayOfMonth(previous.from), lastDayOfMonth(previous.to))
+  const { data: monthlyTotals, isLoading: totalsLoading } = useMonthlyTotals()
+  const { data: totalsByUser } = useMonthlyTotalsByUser()
+  const { data: members = [] } = useMembers()
 
-  const { rows, total, previousMap, previousTotal } = useMemo(() => {
-    const currentMap = sumByCategory(currentRows.filter((t) => t.kind === 'expense'))
+  const { categoryRows, previousMap, income, expense, previousExpense, business } = useMemo(() => {
+    const expenses = currentRows.filter((t) => t.kind === 'expense')
+    const currentMap = sumByCategory(expenses)
     const previousMap = sumByCategory(previousRows.filter((t) => t.kind === 'expense'))
-    const rows: CategoryTotal[] = [...currentMap.entries()]
-      .map(([key, v], i) => ({ key, name: v.name, color: v.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], total: v.total }))
-      .sort((a, b) => b.total - a.total)
-    const sum = (m: typeof currentMap) => [...m.values()].reduce((s, v) => s + v.total, 0)
-    return { rows, total: sum(currentMap), previousMap, previousTotal: sum(previousMap) }
+    const toRows = (m: typeof currentMap): CategoryTotal[] =>
+      [...m.entries()]
+        .map(([key, v], i) => ({ key, name: v.name, color: v.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length], total: v.total }))
+        .sort((a, b) => b.total - a.total)
+
+    const businessRows = currentRows.filter((t) => t.is_business)
+    const businessExpenses = businessRows.filter((t) => t.kind === 'expense')
+    const business: BusinessSummary = {
+      income: sumAmounts(businessRows.filter((t) => t.kind === 'income')),
+      expense: sumAmounts(businessExpenses),
+      count: businessRows.length,
+      categories: toRows(sumByCategory(businessExpenses)),
+    }
+    return {
+      categoryRows: toRows(currentMap),
+      previousMap,
+      income: sumAmounts(currentRows.filter((t) => t.kind === 'income')),
+      expense: sumAmounts(expenses),
+      previousExpense: sumAmounts(previousRows.filter((t) => t.kind === 'expense')),
+      business,
+    }
   }, [currentRows, previousRows])
 
-  const delta = (now: number, before: number) => {
-    if (before === 0) return null
-    const pct = ((now - before) / before) * 100
-    return { pct, up: pct > 0 }
-  }
-  const totalDelta = delta(total, previousTotal)
-  const periodLabel = period === 'month' ? 'mês anterior' : period === '3months' ? '3 meses anteriores' : 'ano anterior'
+  const balanceRows = useMemo(
+    () => buildBalanceRows(monthlyTotals ?? {}, period === 'month' ? shiftMonth(anchor, -5) : current.from, current.to),
+    [monthlyTotals, period, anchor, current.from, current.to],
+  )
+  const endCumulative = balanceRows[balanceRows.length - 1]?.cumulative ?? 0
+
+  const expenseDelta = delta(expense, previousExpense)
+  const previousLabel = period === 'month' ? 'mês anterior' : period === '3months' ? '3 meses anteriores' : 'ano anterior'
+  const periodNoun = period === 'month' ? 'do mês' : 'do período'
 
   return (
     <Page title="Relatórios">
@@ -90,54 +133,114 @@ export default function Reports() {
       />
       {period !== 'month' && (
         <p className="mt-1 text-center text-xs text-slate-500">
-          {period === '3months' ? 'Terminando em' : 'Ano de'} {period === 'year' ? anchor.slice(0, 4) : anchor.split('-').reverse().join('/')}
+          {period === '3months' ? `Terminando em ${monthLabel(anchor)}` : `Ano de ${anchor.slice(0, 4)}`}
         </p>
       )}
 
-      <div className={`${cardClass} mt-4`}>
-        <p className="text-sm text-slate-500">Total de despesas</p>
-        <p className="text-2xl font-bold text-red-600">{formatBRL(total)}</p>
-        {totalDelta && (
-          <p className={`text-sm ${totalDelta.up ? 'text-red-600' : 'text-green-600'}`}>
-            {totalDelta.up ? '▲' : '▼'} {Math.abs(totalDelta.pct).toFixed(0)}% vs {periodLabel} ({formatBRL(previousTotal)})
-          </p>
-        )}
-      </div>
-
-      {isLoading ? (
-        <p className="py-10 text-center text-slate-500">Carregando…</p>
-      ) : rows.length === 0 ? (
-        <p className="py-10 text-center text-slate-500">Sem despesas neste período.</p>
-      ) : (
-        <>
-          <div className={`${cardClass} mt-4`}>
-            <CategoryChart data={rows} />
+      <div key={`${period}-${anchor}`} className="animate-fade-in">
+        <ReportSection icon={LuWallet} title="Resumo" description={`Visão geral ${periodNoun}.`}>
+          <div className={cardClass}>
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label="Entradas" value={income} tone="income" />
+              <Stat label="Despesas" value={expense} tone="expense" />
+              <Stat label={`Saldo ${periodNoun}`} value={income - expense} tone="balance" />
+            </div>
+            {expenseDelta && (
+              <p className={`mt-3 text-xs ${expenseDelta.up ? 'text-red-600' : 'text-green-600'}`}>
+                Despesas <Trend up={expenseDelta.up} /> {Math.abs(expenseDelta.pct).toFixed(0)}% vs {previousLabel} (
+                {formatBRL(previousExpense)})
+              </p>
+            )}
+            <div className="mt-3 border-t border-slate-100 pt-3">
+              <Stat
+                label={`Saldo contínuo até ${formatMonth(current.to)}`}
+                value={totalsLoading ? 0 : endCumulative}
+                tone="balance"
+                size="lg"
+                hint="Soma do saldo de todos os meses"
+              />
+            </div>
           </div>
+        </ReportSection>
 
-          <ul className="mt-4 divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-            {rows.map((r) => {
-              const d = delta(r.total, previousMap.get(r.key)?.total ?? 0)
-              return (
-                <li key={r.key} className="flex items-center gap-3 px-4 py-3">
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{r.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {total ? ((r.total / total) * 100).toFixed(1) : '0'}% do total
-                      {d && (
-                        <span className={d.up ? 'text-red-600' : 'text-green-600'}>
-                          {' '}· {d.up ? '▲' : '▼'} {Math.abs(d.pct).toFixed(0)}%
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <span className="font-semibold">{formatBRL(r.total)}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
+        <ReportSection
+          icon={LuChartLine}
+          title="Evolução do saldo"
+          description={period === 'month' ? 'Saldo mensal e contínuo dos últimos 6 meses.' : 'Saldo mensal e contínuo mês a mês.'}
+        >
+          <div className={cardClass}>
+            {totalsLoading ? (
+              <div className="h-40 animate-pulse rounded-2xl bg-slate-100" role="status" aria-label="Carregando" />
+            ) : (
+              <>
+                <BalanceChart data={balanceRows} />
+                <table className="mt-3 w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-slate-500">
+                      <th className="py-1 font-medium">Mês</th>
+                      <th className="py-1 text-right font-medium">Saldo do mês</th>
+                      <th className="py-1 text-right font-medium">Saldo contínuo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {balanceRows.map((r) => (
+                      <tr key={r.month}>
+                        <td className="py-2">{monthLabel(r.month)}</td>
+                        <td className={`py-2 text-right font-medium ${r.balance < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                          {formatBRL(r.balance)}
+                        </td>
+                        <td className={`py-2 text-right font-semibold ${r.cumulative < 0 ? 'text-red-600' : 'text-brand-700'}`}>
+                          {formatBRL(r.cumulative)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+        </ReportSection>
+
+        <ReportSection icon={LuChartPie} title="Despesas por categoria" description={`Onde o dinheiro foi ${periodNoun}.`}>
+          {isLoading ? (
+            <Skeleton rows={3} />
+          ) : categoryRows.length === 0 ? (
+            <p className={`${cardClass} text-center text-sm text-slate-500`}>Sem despesas neste período.</p>
+          ) : (
+            <div className={cardClass}>
+              <CategoryChart data={categoryRows} />
+              <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+                {categoryRows.map((r) => {
+                  const d = delta(r.total, previousMap.get(r.key)?.total ?? 0)
+                  return (
+                    <li key={r.key} className="flex items-center gap-3 py-3">
+                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{r.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {expense ? ((r.total / expense) * 100).toFixed(1) : '0'}% do total
+                          {d && (
+                            <span className={d.up ? 'text-red-600' : 'text-green-600'}>
+                              {' '}· <Trend up={d.up} /> {Math.abs(d.pct).toFixed(0)}%
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <span className="font-semibold">{formatBRL(r.total)}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+        </ReportSection>
+
+        {totalsByUser && (
+          <UserBalanceReport byUser={totalsByUser} members={members} from={current.from} to={current.to} periodLabel={periodNoun} />
+        )}
+
+        {!isLoading && <BusinessReport summary={business} totalExpense={expense} />}
+      </div>
     </Page>
   )
 }

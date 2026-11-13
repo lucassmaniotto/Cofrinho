@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useCategories, useDeleteCategory, useSaveCategory } from '../hooks/useCategories'
 import { useHousehold, useMember, useMembers } from '../hooks/useHousehold'
+import { LuTrash2 } from 'react-icons/lu'
 import { exportTransactionsCsv } from '../lib/csv'
 import { DEFAULT_COLORS } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -41,7 +42,7 @@ function CategoryRow({ category }: { category: Category }) {
             if (confirm(`Apagar a categoria "${category.name}"? Lançamentos ficarão sem categoria.`)) remove.mutate(category.id)
           }}
         >
-          🗑️
+          <LuTrash2 aria-hidden />
         </button>
       )}
     </li>

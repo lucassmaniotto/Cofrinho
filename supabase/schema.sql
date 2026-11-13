@@ -36,6 +36,7 @@ create table recurring_rules (
   start_date date not null,
   end_date date,
   active boolean not null default true,
+  is_business boolean not null default false,
   created_by uuid references auth.users(id)
 );
 
@@ -48,6 +49,7 @@ create table transactions (
   description text not null,
   amount numeric(12,2) not null check (amount > 0),
   date date not null,
+  is_business boolean not null default false,
   created_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
   unique (recurring_rule_id, date)
@@ -144,8 +146,8 @@ declare
   v_count int;
 begin
   insert into transactions
-    (household_id, category_id, recurring_rule_id, kind, description, amount, date, created_by)
-  select r.household_id, r.category_id, r.id, r.kind, r.description, r.amount, d.due, r.created_by
+    (household_id, category_id, recurring_rule_id, kind, description, amount, date, created_by, is_business)
+  select r.household_id, r.category_id, r.id, r.kind, r.description, r.amount, d.due, r.created_by, r.is_business
   from recurring_rules r
   cross join lateral (
     select v_first + (least(r.day_of_month, extract(day from v_last)::int) - 1) as due

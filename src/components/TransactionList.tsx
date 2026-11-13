@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
+import { LuRepeat } from 'react-icons/lu'
 import { formatBRL, formatDayHeading } from '../lib/format'
 import type { Transaction } from '../lib/types'
+import { badgeClass } from './ui'
 
 interface Props {
   transactions: Transaction[]
@@ -9,7 +11,7 @@ interface Props {
 
 export default function TransactionList({ transactions, memberNames }: Props) {
   if (transactions.length === 0) {
-    return <p className="py-10 text-center text-slate-500">Nenhum lançamento neste período.</p>
+    return <p className="animate-fade-in py-10 text-center text-slate-500">Nenhum lançamento neste período.</p>
   }
 
   const groups = new Map<string, Transaction[]>()
@@ -21,13 +23,13 @@ export default function TransactionList({ transactions, memberNames }: Props) {
 
   return (
     <div className="space-y-4">
-      {[...groups.entries()].map(([date, items]) => (
-        <section key={date}>
+      {[...groups.entries()].map(([date, items], index) => (
+        <section key={date} className="animate-fade-up" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
           <h3 className="mb-1 px-1 text-sm font-medium text-slate-500">{formatDayHeading(date)}</h3>
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
             {items.map((t) => (
               <li key={t.id}>
-                <Link to={`/lancar/${t.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-slate-50">
+                <Link to={`/lancar/${t.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-slate-100">
                   <span
                     className="h-3 w-3 shrink-0 rounded-full"
                     style={{ background: t.categories?.color ?? '#94a3b8' }}
@@ -36,9 +38,10 @@ export default function TransactionList({ transactions, memberNames }: Props) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">
                       {t.description}
+                      {t.is_business && <span className={badgeClass}>CNPJ</span>}
                       {t.recurring_rule_id && (
                         <span className="ml-1.5 align-middle text-xs text-slate-400" title="Conta fixa">
-                          🔁
+                          <LuRepeat className="inline" aria-label="Conta fixa" />
                         </span>
                       )}
                     </p>

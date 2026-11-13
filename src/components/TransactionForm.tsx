@@ -9,6 +9,7 @@ import {
 import { parseAmount, today } from '../lib/format'
 import type { Kind, Transaction } from '../lib/types'
 import { dangerButton, errorMessage, inputClass, labelClass, primaryButton } from './ui'
+import BusinessCheckbox from './BusinessCheckbox'
 
 export default function TransactionForm({ initial }: { initial?: Transaction }) {
   const navigate = useNavigate()
@@ -22,6 +23,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
   const [categoryChoice, setCategoryChoice] = useState<string | null | undefined>(initial ? initial.category_id : undefined)
   const [date, setDate] = useState(initial?.date ?? today())
   const [description, setDescription] = useState(initial?.description ?? '')
+  const [isBusiness, setIsBusiness] = useState(initial?.is_business ?? false)
   const [error, setError] = useState('')
   const amountRef = useRef<HTMLInputElement>(null)
 
@@ -54,7 +56,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
     try {
       await save.mutateAsync({
         id: initial?.id,
-        input: { kind, amount: value, category_id: categoryId, date, description: description.trim() },
+        input: { kind, amount: value, category_id: categoryId, date, description: description.trim(), is_business: isBusiness },
       })
       if (initial) navigate(-1)
       else navigate('/', { replace: true })
@@ -134,10 +136,11 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
         />
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <BusinessCheckbox id="is-business" checked={isBusiness} onChange={setIsBusiness} />
 
-      <button type="submit" className={primaryButton} disabled={save.isPending}>
-        {save.isPending ? 'Salvando…' : initial ? 'Salvar alterações' : 'Lançar'}
+      {error && <p role="alert" className="animate-fade-up rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <button type="submit" className={primaryButton} disabled={save.isPending}>        {save.isPending ? 'Salvando…' : initial ? 'Salvar alterações' : 'Lançar'}
       </button>
       {initial && (
         <button type="button" className={`${dangerButton} w-full`} onClick={onDelete} disabled={remove.isPending}>

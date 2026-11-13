@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import BusinessCheckbox from '../components/BusinessCheckbox'
 import Page from '../components/Page'
+import Skeleton from '../components/Skeleton'
 import {
+  badgeClass,
   cardClass,
   dangerButton,
   errorMessage,
@@ -31,6 +34,7 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
   const [categoryId, setCategoryId] = useState(initial?.category_id ?? '')
   const [startDate, setStartDate] = useState(initial?.start_date ?? today())
   const [endDate, setEndDate] = useState(initial?.end_date ?? '')
+  const [isBusiness, setIsBusiness] = useState(initial?.is_business ?? false)
   const [error, setError] = useState('')
 
   async function onSubmit(e: FormEvent) {
@@ -53,6 +57,7 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
           category_id: categoryId || null,
           start_date: startDate,
           end_date: endDate || null,
+          is_business: isBusiness,
         },
       })
       await generate.mutateAsync(firstDayOfMonth(currentMonthKey()))
@@ -63,7 +68,7 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
   }
 
   return (
-    <form onSubmit={onSubmit} className={`${cardClass} space-y-4`}>
+    <form onSubmit={onSubmit} className={`${cardClass} animate-fade-up space-y-4`}>
       <h2 className="text-lg font-semibold">{initial ? 'Editar conta fixa' : 'Nova conta fixa'}</h2>
 
       <div className="flex rounded-xl bg-slate-200 p-1">
@@ -116,7 +121,9 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
         </div>
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <BusinessCheckbox id="r-business" checked={isBusiness} onChange={setIsBusiness} />
+
+      {error && <p role="alert" className="animate-fade-up rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       <div className="flex gap-2">
         <button type="button" className={`${secondaryButton} flex-1`} onClick={onClose}>Cancelar</button>
@@ -160,16 +167,23 @@ export default function Recurring() {
           {error ? (
             <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Não foi possível carregar as contas fixas.</p>
           ) : isLoading ? (
-            <p className="py-10 text-center text-slate-500">Carregando…</p>
+            <Skeleton rows={4} />
           ) : rules.length === 0 ? (
-            <p className="py-10 text-center text-slate-500">Nenhuma conta fixa cadastrada.</p>
+            <p className="animate-fade-in py-10 text-center text-slate-500">Nenhuma conta fixa cadastrada.</p>
           ) : (
             <ul className="space-y-3">
-              {rules.map((r) => (
-                <li key={r.id} className={`${cardClass} ${r.active ? '' : 'opacity-60'}`}>
+              {rules.map((r, i) => (
+                <li
+                  key={r.id}
+                  style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                  className={`${cardClass} animate-fade-up transition-opacity duration-300 ${r.active ? '' : 'opacity-60'}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{r.description}</p>
+                      <p className="truncate font-semibold">
+                        {r.description}
+                        {r.is_business && <span className={badgeClass}>CNPJ</span>}
+                      </p>
                       <p className="text-xs text-slate-500">
                         Todo dia {r.day_of_month} · {r.categories?.name ?? 'Sem categoria'}
                       </p>

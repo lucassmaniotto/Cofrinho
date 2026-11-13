@@ -29,6 +29,7 @@ export interface Transaction {
   description: string
   amount: number | string
   date: string
+  is_business: boolean
   created_by: string | null
   created_at: string
   categories: { name: string; color: string | null } | null
@@ -45,6 +46,7 @@ export interface RecurringRule {
   start_date: string
   end_date: string | null
   active: boolean
+  is_business: boolean
   created_by: string | null
   categories: { name: string; color: string | null } | null
 }

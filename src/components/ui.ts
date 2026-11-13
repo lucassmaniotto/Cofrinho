@@ -12,6 +12,9 @@ export const dangerButton =
 
 export const labelClass = 'mb-1 block text-sm font-medium text-slate-600'
 
+export const badgeClass =
+  'ml-1.5 inline-block rounded-full bg-brand-100 px-1.5 py-0.5 align-middle text-[10px] font-bold leading-none text-brand-700'
+
 export const cardClass = 'rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200'
 
 export const errorMessage = (e: unknown) =>

@@ -28,6 +28,7 @@ export interface RuleInput {
   category_id: string | null
   start_date: string
   end_date: string | null
+  is_business: boolean
 }
 
 export function useSaveRule() {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { MonthlyTotals } from '../lib/balance'
 import { supabase } from '../lib/supabase'
 import type { Kind, Transaction } from '../lib/types'
 import { useAuth } from './useAuth'
@@ -22,6 +23,62 @@ export function useTransactions(from: string, to: string) {
       return data as Transaction[]
     },
   })
+}
+
+const PAGE_SIZE = 1000
+
+export const UNKNOWN_USER = 'unknown'
+
+export type MonthlyTotalsByUser = Record<string, MonthlyTotals>
+
+function mergeUsers(byUser: MonthlyTotalsByUser): MonthlyTotals {
+  const all: MonthlyTotals = {}
+  for (const totals of Object.values(byUser)) {
+    for (const [month, t] of Object.entries(totals)) {
+      const entry = (all[month] ??= { income: 0, expense: 0 })
+      entry.income += t.income
+      entry.expense += t.expense
+    }
+  }
+  return all
+}
+
+/** Entradas e despesas de todo o histórico agrupadas por autor e mês. */
+function useMonthlyTotalsQuery<T>(select: (byUser: MonthlyTotalsByUser) => T) {
+  const { data: member } = useMember()
+  return useQuery({
+    queryKey: ['transactions', 'monthly-totals', member?.household_id],
+    enabled: !!member,
+    select,
+    queryFn: async () => {
+      const byUser: MonthlyTotalsByUser = {}
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('transactions')
+          .select('date, kind, amount, created_by')
+          .order('date')
+          .order('id')
+          .range(offset, offset + PAGE_SIZE - 1)
+        if (error) throw error
+        for (const row of data as Pick<Transaction, 'date' | 'kind' | 'amount' | 'created_by'>[]) {
+          const totals = (byUser[row.created_by ?? UNKNOWN_USER] ??= {})
+          const entry = (totals[row.date.slice(0, 7)] ??= { income: 0, expense: 0 })
+          entry[row.kind] += Number(row.amount)
+        }
+        if (data.length < PAGE_SIZE) break
+      }
+      return byUser
+    },
+  })
+}
+
+/** Saldo de todo o histórico, somando todos os autores, para o saldo contínuo. */
+export function useMonthlyTotals() {
+  return useMonthlyTotalsQuery(mergeUsers)
+}
+
+export function useMonthlyTotalsByUser() {
+  return useMonthlyTotalsQuery((byUser) => byUser)
 }
 
 export function useTransaction(id: string | undefined) {
@@ -71,6 +128,7 @@ export interface TransactionInput {
   category_id: string | null
   date: string
   description: string
+  is_business: boolean
 }
 
 export function useSaveTransaction() {

@@ -12,10 +12,14 @@ import Recurring from './pages/Recurring'
 import Settings from './pages/Settings'
 import Setup from './pages/Setup'
 
-const Reports = lazy(() => import('./pages/Reports'))
+const loadReports = () => import('./pages/Reports')
+const Reports = lazy(loadReports)
+
+// Baixa o chunk de relatórios em segundo plano para a troca de aba não passar por tela de carregamento.
+setTimeout(loadReports, 1500)
 
 const Splash = ({ children }: { children?: ReactNode }) => (
-  <div className="flex min-h-screen items-center justify-center p-6 text-center text-slate-500">
+  <div className="flex min-h-screen animate-fade-in items-center justify-center p-6 text-center text-slate-500">
     {children ?? 'Carregando…'}
   </div>
 )
