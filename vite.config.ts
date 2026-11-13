@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon-180x180.png', 'favicon.svg'],
+      includeAssets: ['apple-touch-icon-180x180.png', 'favicon.ico', 'pwa-64x64.png'],
       manifest: {
         name: 'Cofrinho em Dia',
         short_name: 'Cofrinho',

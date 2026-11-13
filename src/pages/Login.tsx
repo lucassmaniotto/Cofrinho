@@ -35,7 +35,7 @@ export default function Login() {
 
   return (
     <main className="safe-top mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
-      <img src="/favicon.svg" alt="" className="mx-auto mb-4 h-20 w-20" />
+      <img src="/pwa-192x192.png" alt="" className="mx-auto mb-4 h-20 w-20 rounded-2xl" />
       <h1 className="mb-1 text-center text-3xl font-bold text-brand-700">Cofrinho em Dia</h1>
       <p className="mb-8 text-center text-slate-500">Controle financeiro compartilhado</p>
 

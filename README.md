@@ -15,7 +15,8 @@ Para testar o PWA (service worker): `npm run build && npm run preview`.
 - `npm run dev`: servidor de desenvolvimento
 - `npm run build`: checagem de tipos e build de produção (`dist`)
 - `npm run lint`: oxlint
-- `npm run generate-pwa-assets`: regera os ícones a partir de `public/favicon.svg`
+
+Os ícones (`pwa-*.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png` e `favicon.ico`) ficam em `public/` e são mantidos à mão.
 
 ## Deploy
 
