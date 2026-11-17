@@ -80,7 +80,7 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
               setKind(k)
               setCategoryId('')
             }}
-            className={`flex-1 rounded-lg py-2 font-semibold ${kind === k ? 'bg-white shadow-sm' : 'text-slate-500'}`}
+            className={`flex-1 rounded-lg py-2 font-semibold ${kind === k ? 'bg-surface shadow-sm' : 'text-slate-500'}`}
           >
             {k === 'expense' ? 'Despesa' : 'Entrada'}
           </button>

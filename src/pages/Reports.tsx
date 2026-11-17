@@ -122,7 +122,7 @@ export default function Reports() {
               key={p.id}
               type="button"
               onClick={() => setPeriod(p.id)}
-              className={`flex-1 rounded-lg py-2 font-semibold ${period === p.id ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500'}`}
+              className={`flex-1 rounded-lg py-2 font-semibold ${period === p.id ? 'bg-surface text-brand-700 shadow-sm' : 'text-slate-500'}`}
             >
               {p.label}
             </button>

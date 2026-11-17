@@ -16,7 +16,7 @@ export default function CategoryChart({ data }: { data: CategoryTotal[] }) {
         <BarChart data={data} layout="vertical" margin={{ left: 0, right: 16, top: 4, bottom: 4 }}>
           <XAxis type="number" hide />
           <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-          <Tooltip formatter={(v) => formatBRL(Number(v))} cursor={{ fill: '#f1f5f9' }} />
+          <Tooltip formatter={(v) => formatBRL(Number(v))} cursor={{ fill: 'var(--color-slate-100)' }} />
           <Bar dataKey="total" radius={[0, 6, 6, 0]} barSize={22}>
             {data.map((d) => (
               <Cell key={d.key} fill={d.color} />

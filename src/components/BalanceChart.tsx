@@ -15,8 +15,8 @@ export default function BalanceChart({ data }: { data: BalanceRow[] }) {
         <ComposedChart data={chartData} margin={{ left: 0, right: 8, top: 8, bottom: 4 }}>
           <XAxis dataKey="label" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
           <YAxis hide />
-          <ReferenceLine y={0} stroke="#cbd5e1" />
-          <Tooltip formatter={(v) => formatBRL(Number(v))} cursor={{ fill: '#f1f5f9' }} />
+          <ReferenceLine y={0} stroke="var(--color-slate-300)" />
+          <Tooltip formatter={(v) => formatBRL(Number(v))} cursor={{ fill: 'var(--color-slate-100)' }} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           <Bar dataKey="balance" name="Saldo do mês" radius={[4, 4, 0, 0]}>
             {chartData.map((d) => (

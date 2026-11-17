@@ -26,7 +26,7 @@ export default function TransactionList({ transactions, memberNames }: Props) {
       {[...groups.entries()].map(([date, items], index) => (
         <section key={date} className="animate-fade-up" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
           <h3 className="mb-1 px-1 text-sm font-medium text-slate-500">{formatDayHeading(date)}</h3>
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-slate-200">
             {items.map((t) => (
               <li key={t.id}>
                 <Link to={`/lancar/${t.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-slate-100">

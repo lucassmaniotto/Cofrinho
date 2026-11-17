@@ -67,7 +67,7 @@ export default function Home() {
     (t) => (kindFilter === 'all' || t.kind === kindFilter) && (!categoryFilter || t.category_id === categoryFilter),
   )
 
-  const card = 'rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200'
+  const card = 'rounded-2xl bg-surface p-3 shadow-sm ring-1 ring-slate-200'
 
   return (
     <Page

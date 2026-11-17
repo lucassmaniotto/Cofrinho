@@ -10,7 +10,7 @@ const items = [
 
 export default function BottomNav() {
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white">
+    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-surface">
       <ul className="mx-auto flex max-w-xl">
         {items.map(({ icon: Icon, ...item }) => (
           <li key={item.to} className="flex-1">

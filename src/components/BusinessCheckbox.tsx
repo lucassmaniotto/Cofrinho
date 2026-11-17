@@ -11,7 +11,7 @@ export default function BusinessCheckbox({
     <label
       htmlFor={id}
       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
-        checked ? 'border-brand-600 bg-brand-50' : 'border-slate-300 bg-white'
+        checked ? 'border-brand-600 bg-brand-50' : 'border-slate-300 bg-surface'
       }`}
     >
       <input

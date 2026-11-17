@@ -48,11 +48,11 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={t.id}
-              className="pointer-events-auto flex w-full max-w-sm animate-fade-up items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"
+              className="pointer-events-auto flex w-full max-w-sm animate-fade-up items-center gap-3 rounded-xl bg-[#0f172a] px-4 py-3 text-sm text-white shadow-lg ring-1 ring-white/10"
             >
               <Icon aria-hidden className={`shrink-0 text-xl ${color}`} />
               <span className="min-w-0 flex-1">{t.message}</span>
-              <button type="button" aria-label="Fechar aviso" className="shrink-0 text-slate-400" onClick={() => dismiss(t.id)}>
+              <button type="button" aria-label="Fechar aviso" className="shrink-0 text-white/60" onClick={() => dismiss(t.id)}>
                 <LuX aria-hidden />
               </button>
             </div>

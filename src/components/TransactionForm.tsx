@@ -100,8 +100,8 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="flex rounded-xl bg-slate-200 p-1">
-        {toggle('expense', 'Despesa', 'bg-white text-red-600 shadow-sm')}
-        {toggle('income', 'Entrada', 'bg-white text-green-600 shadow-sm')}
+        {toggle('expense', 'Despesa', 'bg-surface text-red-600 shadow-sm')}
+        {toggle('income', 'Entrada', 'bg-surface text-green-600 shadow-sm')}
       </div>
 
       <div>

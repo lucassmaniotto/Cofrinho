@@ -12,6 +12,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cofrinho" />
     <title>Cofrinho em Dia</title>
+    <script>
+      try {
+        var t = localStorage.getItem('cofrinho-theme')
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+          document.documentElement.style.colorScheme = 'dark'
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0f172a')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

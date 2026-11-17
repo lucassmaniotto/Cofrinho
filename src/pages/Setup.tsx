@@ -48,7 +48,7 @@ export default function Setup() {
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`flex-1 rounded-lg py-2 font-semibold ${mode === m ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500'}`}
+            className={`flex-1 rounded-lg py-2 font-semibold ${mode === m ? 'bg-surface text-brand-700 shadow-sm' : 'text-slate-500'}`}
           >
             {m === 'create' ? 'Criar' : 'Entrar com código'}
           </button>

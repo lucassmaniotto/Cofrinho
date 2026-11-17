@@ -8,7 +8,7 @@ export default function CategoryPieChart({ data }: { data: CategoryTotal[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Tooltip formatter={(v) => formatBRL(Number(v))} />
-          <Pie data={data} dataKey="total" nameKey="name" outerRadius="90%" stroke="#fff" strokeWidth={2}>
+          <Pie data={data} dataKey="total" nameKey="name" outerRadius="90%" stroke="var(--color-surface)" strokeWidth={2}>
             {data.map((d) => (
               <Cell key={d.key} fill={d.color} />
             ))}

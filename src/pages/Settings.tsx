@@ -11,12 +11,19 @@ import {
 } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { useCategories, useDeleteCategory, useSaveCategory } from '../hooks/useCategories'
+import { useTheme, type ThemePreference } from '../hooks/useTheme'
 import { useHousehold, useMember, useMembers } from '../hooks/useHousehold'
-import { LuTrash2 } from 'react-icons/lu'
+import { LuMonitor, LuMoon, LuSun, LuTrash2 } from 'react-icons/lu'
 import { exportTransactionsCsv } from '../lib/csv'
 import { DEFAULT_COLORS } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { Category, Kind, Transaction } from '../lib/types'
+
+const THEME_OPTIONS: { id: ThemePreference; label: string; Icon: typeof LuSun }[] = [
+  { id: 'system', label: 'Sistema', Icon: LuMonitor },
+  { id: 'light', label: 'Claro', Icon: LuSun },
+  { id: 'dark', label: 'Escuro', Icon: LuMoon },
+]
 
 function CategoryRow({ category }: { category: Category }) {
   const save = useSaveCategory()
@@ -82,6 +89,7 @@ export default function Settings() {
   const { data: household } = useHousehold(member?.household_id)
   const { data: members = [] } = useMembers()
   const { data: categories = [] } = useCategories()
+  const { preference, setPreference } = useTheme()
   const [copied, setCopied] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
@@ -126,6 +134,25 @@ export default function Settings() {
             </div>
           </div>
         )}
+      </section>
+
+      <section className={`${cardClass} mt-4`}>
+        <h2 className="font-semibold">Aparência</h2>
+        <p className="mb-3 text-sm text-slate-500">Escolha o tema do aplicativo.</p>
+        <div role="radiogroup" aria-label="Tema" className="flex rounded-xl bg-slate-200 p-1">
+          {THEME_OPTIONS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={preference === o.id}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold ${preference === o.id ? 'bg-surface text-brand-700 shadow-sm' : 'text-slate-500'}`}
+              onClick={() => setPreference(o.id)}
+            >
+              <o.Icon aria-hidden /> {o.label}
+            </button>
+          ))}
+        </div>
       </section>
 
       {(['expense', 'income'] as const).map((kind) => (
