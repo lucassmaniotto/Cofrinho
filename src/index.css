@@ -70,6 +70,10 @@ body,
   min-height: 100%;
 }
 
+html {
+  color-scheme: light;
+}
+
 /* Modo noturno: inverte a escala slate e escurece os tons claros de marca/erro */
 .dark {
   --color-surface: #1e293b;
