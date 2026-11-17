@@ -1,4 +1,4 @@
-# Cofrinho em Dia (PWA): Documento de Implementação
+# Cofrinho em Dia (PWA) V1.0.0: Documento de Implementação
 
 ## Visão geral
 

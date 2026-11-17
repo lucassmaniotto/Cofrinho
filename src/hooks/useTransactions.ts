@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import type { Kind, Transaction } from '../lib/types'
 import { useAuth } from './useAuth'
 import { useMember } from './useHousehold'
+import { vapidPublicKey } from './usePushNotifications'
 
 export function useTransactions(from: string, to: string) {
   const { data: member } = useMember()
@@ -141,12 +142,20 @@ export function useSaveTransaction() {
         const { error } = await supabase.from('transactions').update(input).eq('id', id)
         if (error) throw error
       } else {
-        const { error } = await supabase.from('transactions').insert({
-          ...input,
-          household_id: member!.household_id,
-          created_by: session!.user.id,
-        })
+        const { data, error } = await supabase
+          .from('transactions')
+          .insert({
+            ...input,
+            household_id: member!.household_id,
+            created_by: session!.user.id,
+          })
+          .select('id')
+          .single()
         if (error) throw error
+        if (vapidPublicKey) {
+          // Avisar o outro membro não pode atrasar nem falhar o lançamento.
+          void supabase.functions.invoke('notify-transaction', { body: { transaction_id: data.id } })
+        }
       }
     },
     onSuccess: () => {

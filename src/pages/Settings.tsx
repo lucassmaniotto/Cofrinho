@@ -13,6 +13,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useCategories, useDeleteCategory, useSaveCategory } from '../hooks/useCategories'
 import { useTheme, type ThemePreference } from '../hooks/useTheme'
 import { useHousehold, useMember, useMembers } from '../hooks/useHousehold'
+import { removePushSubscription, usePushNotifications, type PushStatus } from '../hooks/usePushNotifications'
 import { LuMonitor, LuMoon, LuSun, LuTrash2 } from 'react-icons/lu'
 import { exportTransactionsCsv } from '../lib/csv'
 import { DEFAULT_COLORS } from '../lib/format'
@@ -80,6 +81,43 @@ function NewCategory({ kind }: { kind: Kind }) {
       </div>
       {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
     </div>
+  )
+}
+
+function NotificationsSection() {
+  const { status, busy, enable, disable } = usePushNotifications()
+  const [error, setError] = useState('')
+
+  if (status === 'unconfigured') return null
+
+  const hint: Partial<Record<PushStatus, string>> = {
+    'install-required': 'No iPhone, instale o app: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra pelo ícone e volte aqui.',
+    unsupported: 'Este navegador não suporta notificações.',
+    denied: 'As notificações estão bloqueadas. Libere nas configurações do aparelho ou do navegador.',
+  }
+
+  async function run(action: () => Promise<void>) {
+    setError('')
+    try {
+      await action()
+    } catch (err) {
+      setError(errorMessage(err))
+    }
+  }
+
+  return (
+    <section className={`${cardClass} mt-4`}>
+      <h2 className="font-semibold">Notificações</h2>
+      <p className="mb-3 text-sm text-slate-500">Receba um aviso quando o outro membro lançar uma despesa ou entrada.</p>
+      {hint[status] ? (
+        <p className="text-sm text-slate-500">{hint[status]}</p>
+      ) : status === 'on' ? (
+        <button className={`${secondaryButton} w-full`} onClick={() => run(disable)} disabled={busy}>Desativar neste aparelho</button>
+      ) : (
+        <button className={`${primaryButton} w-full`} onClick={() => run(enable)} disabled={busy}>Ativar neste aparelho</button>
+      )}
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </section>
   )
 }
 
@@ -155,6 +193,8 @@ export default function Settings() {
         </div>
       </section>
 
+      <NotificationsSection />
+
       {(['expense', 'income'] as const).map((kind) => (
         <section key={kind} className={`${cardClass} mt-4`}>
           <h2 className="font-semibold">Categorias de {kind === 'expense' ? 'despesas' : 'entradas'}</h2>
@@ -178,7 +218,15 @@ export default function Settings() {
 
       <section className="mt-4">
         <p className="mb-2 text-center text-xs text-slate-500">Conectado como {session?.user.email}</p>
-        <button className={`${dangerButton} w-full`} onClick={signOut}>Sair</button>
+        <button
+          className={`${dangerButton} w-full`}
+          onClick={async () => {
+            await removePushSubscription().catch(() => {})
+            await signOut()
+          }}
+        >
+          Sair
+        </button>
       </section>
     </Page>
   )
