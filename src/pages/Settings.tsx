@@ -93,7 +93,7 @@ function NotificationsSection() {
   const hint: Partial<Record<PushStatus, string>> = {
     'install-required': 'No iPhone, instale o app: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra pelo ícone e volte aqui.',
     unsupported: 'Este navegador não suporta notificações.',
-    denied: 'As notificações estão bloqueadas. Libere nas configurações do aparelho ou do navegador.',
+    denied: 'As notificações estão bloqueadas para o app. No Android: Configurações do celular → Apps → Cofrinho → Notificações, e ative. Depois volte aqui.',
   }
 
   async function run(action: () => Promise<void>) {

@@ -62,7 +62,16 @@ export function usePushNotifications() {
   }, [])
 
   useEffect(() => {
-    refresh().catch(() => setStatus('off'))
+    const check = () => refresh().catch(() => setStatus('off'))
+    check()
+    // Relê ao voltar das configurações do celular, onde a permissão pode ter mudado.
+    const onVisible = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', check)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', check)
+    }
   }, [refresh])
 
   async function enable() {
