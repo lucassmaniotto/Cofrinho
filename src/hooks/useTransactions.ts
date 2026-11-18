@@ -154,7 +154,12 @@ export function useSaveTransaction() {
         if (error) throw error
         if (vapidPublicKey) {
           // Avisar o outro membro não pode atrasar nem falhar o lançamento.
-          void supabase.functions.invoke('notify-transaction', { body: { transaction_id: data.id } })
+          void supabase.functions
+            .invoke('notify-transaction', { body: { transaction_id: data.id } })
+            .then(({ data: result, error: notifyError }) => {
+              if (notifyError) console.error('notify-transaction falhou', notifyError)
+              else console.info('notify-transaction', result)
+            })
         }
       }
     },

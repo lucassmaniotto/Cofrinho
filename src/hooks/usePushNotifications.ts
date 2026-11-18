@@ -22,8 +22,19 @@ const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true
 
+function withTimeout<T>(promise: Promise<T>, message: string, ms = 10_000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms)
+    promise.then(resolve, reject).finally(() => clearTimeout(timer))
+  })
+}
+
+const SW_NOT_READY = 'O serviço de notificações não iniciou. Feche o app por completo, abra de novo e tente outra vez.'
+
+const readyRegistration = () => withTimeout(navigator.serviceWorker.ready, SW_NOT_READY)
+
 async function currentSubscription() {
-  const registration = await navigator.serviceWorker.ready
+  const registration = await readyRegistration()
   return registration.pushManager.getSubscription()
 }
 
@@ -51,7 +62,7 @@ export function usePushNotifications() {
   }, [])
 
   useEffect(() => {
-    refresh()
+    refresh().catch(() => setStatus('off'))
   }, [refresh])
 
   async function enable() {
@@ -59,13 +70,17 @@ export function usePushNotifications() {
     try {
       const permission = await Notification.requestPermission()
       if (permission !== 'granted') return await refresh()
-      const registration = await navigator.serviceWorker.ready
+      const registration = await readyRegistration()
       const subscription =
         (await registration.pushManager.getSubscription()) ??
-        (await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey!),
-        }))
+        (await withTimeout(
+          registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidPublicKey!),
+          }),
+          'O aparelho não respondeu ao registrar as notificações. Verifique a conexão e tente de novo.',
+          20_000,
+        ))
       const { endpoint, keys } = subscription.toJSON()
       const { error } = await supabase.rpc('save_push_subscription', {
         p_endpoint: endpoint,
