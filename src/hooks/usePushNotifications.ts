@@ -5,6 +5,8 @@ export const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | 
 
 export type PushStatus =
   | 'unconfigured'
+  | 'desktop'
+  | 'use-chrome'
   | 'install-required'
   | 'unsupported'
   | 'denied'
@@ -17,7 +19,12 @@ function urlBase64ToUint8Array(base64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))
 }
 
-const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
+const isIos = () =>
+  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+const isAndroid = () => /android/i.test(navigator.userAgent)
+// Samsung Internet e outros navegadores do Android entregam push de forma instável; só o Chrome é suportado.
+const isAndroidChrome = () => isAndroid() && /chrome/i.test(navigator.userAgent) && !/samsungbrowser|edg|opr|firefox|ucbrowser|miui/i.test(navigator.userAgent)
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -47,16 +54,25 @@ export async function removePushSubscription() {
   await subscription.unsubscribe()
 }
 
+/** Estados que dependem só do aparelho e do navegador; null quando já dá para consultar a inscrição. */
+function platformStatus(): PushStatus | null {
+  if (!vapidPublicKey) return 'unconfigured'
+  if (!isIos() && !isAndroid()) return 'desktop'
+  if (isAndroid() && !isAndroidChrome()) return 'use-chrome'
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return isIos() && !isStandalone() ? 'install-required' : 'unsupported'
+  }
+  if (Notification.permission === 'denied') return 'denied'
+  return null
+}
+
 export function usePushNotifications() {
-  const [status, setStatus] = useState<PushStatus>('off')
+  const [status, setStatus] = useState<PushStatus>(() => platformStatus() ?? 'off')
   const [busy, setBusy] = useState(false)
 
   const refresh = useCallback(async () => {
-    if (!vapidPublicKey) return setStatus('unconfigured')
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-      return setStatus(isIos() && !isStandalone() ? 'install-required' : 'unsupported')
-    }
-    if (Notification.permission === 'denied') return setStatus('denied')
+    const fixed = platformStatus()
+    if (fixed) return setStatus(fixed)
     const subscription = await currentSubscription()
     setStatus(subscription && Notification.permission === 'granted' ? 'on' : 'off')
   }, [])

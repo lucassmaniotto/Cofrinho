@@ -24,7 +24,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: '/pwa-192x192.png',
-      badge: '/pwa-64x64.png',
+      badge: '/badge-96x96.png',
       data: { url: payload.url ?? '/' },
     }),
   )

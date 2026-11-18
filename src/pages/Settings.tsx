@@ -88,12 +88,13 @@ function NotificationsSection() {
   const { status, busy, enable, disable } = usePushNotifications()
   const [error, setError] = useState('')
 
-  if (status === 'unconfigured') return null
+  if (status === 'unconfigured' || status === 'desktop') return null
 
   const hint: Partial<Record<PushStatus, string>> = {
+    'use-chrome': 'No Android, instale o app pelo Google Chrome: desinstale esta versão, abra o endereço do Cofrinho no Chrome e toque em ⋮ → "Instalar app". Depois ative as notificações aqui.',
     'install-required': 'No iPhone, instale o app: toque em Compartilhar e depois em "Adicionar à Tela de Início". Abra pelo ícone e volte aqui.',
-    unsupported: 'Este navegador não suporta notificações.',
-    denied: 'As notificações estão bloqueadas para o app. No Android: Configurações do celular → Apps → Cofrinho → Notificações, e ative. Depois volte aqui.',
+    unsupported: 'Este navegador não suporta notificações. No Android, instale o app pelo Google Chrome.',
+    denied: 'As notificações estão bloqueadas para este app. No Android (Chrome): ⋮ → Configurações → Configurações do site → Notificações, e permita este endereço. No iPhone: Ajustes → Notificações → Cofrinho. Depois volte aqui.',
   }
 
   async function run(action: () => Promise<void>) {

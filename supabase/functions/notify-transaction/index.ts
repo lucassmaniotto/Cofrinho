@@ -22,7 +22,15 @@ function json(body: unknown, status = 200) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  try {
+    return await handle(req)
+  } catch (err) {
+    console.error('notify-transaction error', err)
+    return json({ error: err instanceof Error ? err.message : String(err) }, 500)
+  }
+})
 
+async function handle(req: Request) {
   const authorization = req.headers.get('Authorization')
   if (!authorization) return json({ error: 'unauthorized' }, 401)
 
@@ -70,6 +78,7 @@ Deno.serve(async (req) => {
   })
 
   const expired: string[] = []
+  const failed: { status?: number; message: string }[] = []
   let sent = 0
   await Promise.all(
     subs.map(async (s) => {
@@ -79,13 +88,16 @@ Deno.serve(async (req) => {
         })
         sent++
       } catch (err) {
-        const status = (err as { statusCode?: number }).statusCode
-        if (status === 404 || status === 410) expired.push(s.endpoint)
-        else console.error('push failed', status, err)
+        const { statusCode, body } = err as { statusCode?: number; body?: string }
+        if (statusCode === 404 || statusCode === 410) expired.push(s.endpoint)
+        else {
+          console.error('push failed', statusCode, body, err)
+          failed.push({ status: statusCode, message: body ?? String(err) })
+        }
       }
     }),
   )
   if (expired.length) await admin.from('push_subscriptions').delete().in('endpoint', expired)
 
-  return json({ sent })
-})
+  return json({ sent, expired: expired.length, failed })
+}
