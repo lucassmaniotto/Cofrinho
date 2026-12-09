@@ -7,7 +7,7 @@ import Skeleton from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { inputClass } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
-import { useMembers } from '../hooks/useHousehold'
+import { useMember, useMembers } from '../hooks/useHousehold'
 import { useGenerateRecurring, useMonthlyTotals, useMonthlyTotalsByUser, useTransactions } from '../hooks/useTransactions'
 import { cumulativeUntil } from '../lib/balance'
 import {
@@ -35,6 +35,7 @@ export default function Home() {
 
   const { data: transactions = [], isLoading, error } = useTransactions(firstDayOfMonth(month), lastDayOfMonth(month))
   const { data: categories = [] } = useCategories()
+  const { data: member } = useMember()
   const { data: members = [] } = useMembers()
   const memberNames = useMemo(
     () => Object.fromEntries(members.map((m) => [m.user_id, m.display_name])),
@@ -71,7 +72,7 @@ export default function Home() {
 
   return (
     <Page
-      title="Cofrinho"
+      title={member?.display_name ? `Olá, ${member.display_name}!` : 'Cofrinho'}
       action={
         <Link to="/configuracoes" aria-label="Configurações" className="text-2xl text-slate-500">
           <LuSettings aria-hidden />
