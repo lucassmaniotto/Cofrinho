@@ -117,6 +117,11 @@ Para o modelo de dados, a segurança e as decisões de projeto, veja o [document
 4. **Cadastre as contas fixas** e, se quiser, crie uma caixinha para um objetivo.
 5. A partir daí, é só lançar: o resto (saldos, relatórios e avisos) se atualiza sozinho.
 
+## Licença, termos e privacidade
+
+- Código sob a [licença MIT](./LICENSE).
+- [Termos de Uso](./TERMOS_DE_USO.md) e [Política de Privacidade](./POLITICA_DE_PRIVACIDADE.md) da instância mantida pelo autor. Se você publicar a sua própria cópia, adapte os dois documentos (nome do responsável, contato e provedores usados) e troque o nome e o ícone.
+
 ## Para quem quer rodar o projeto
 
 O passo a passo abaixo cobre o ambiente local, o deploy e as notificações push. O app é feito para um único casal: cada instalação usa o seu próprio projeto no Supabase.
