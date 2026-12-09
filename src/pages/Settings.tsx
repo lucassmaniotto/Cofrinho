@@ -146,7 +146,7 @@ export default function Settings() {
     try {
       const { data, error } = await supabase
         .from('transactions')
-        .select('*, categories(name, color)')
+        .select('*, categories(name, color), envelopes(name, color)')
         .order('date', { ascending: false })
       if (error) throw error
       exportTransactionsCsv(data as Transaction[], Object.fromEntries(members.map((m) => [m.user_id, m.display_name])))
@@ -195,6 +195,12 @@ export default function Settings() {
       </section>
 
       <NotificationsSection />
+
+      <section className={`${cardClass} mt-4`}>
+        <h2 className="font-semibold">Caixinhas</h2>
+        <p className="mb-3 text-sm text-slate-500">Agrupe despesas com limite e período, como uma viagem.</p>
+        <Link to="/caixinhas" className={`${secondaryButton} block w-full text-center`}>Ver caixinhas</Link>
+      </section>
 
       {(['expense', 'income'] as const).map((kind) => (
         <section key={kind} className={`${cardClass} mt-4`}>

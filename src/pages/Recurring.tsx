@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import BusinessCheckbox from '../components/BusinessCheckbox'
+import DateInput from '../components/DateInput'
 import Page from '../components/Page'
 import Skeleton from '../components/Skeleton'
 import {
@@ -113,11 +114,11 @@ function RuleForm({ initial, onClose }: { initial?: RecurringRule; onClose: () =
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={labelClass} htmlFor="r-start">Início</label>
-          <input id="r-start" type="date" required className={inputClass} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          <DateInput id="r-start" required value={startDate} onChange={setStartDate} />
         </div>
         <div>
           <label className={labelClass} htmlFor="r-end">Fim (opcional)</label>
-          <input id="r-end" type="date" className={inputClass} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          <DateInput id="r-end" value={endDate} onChange={setEndDate} />
         </div>
       </div>
 

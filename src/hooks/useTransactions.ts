@@ -127,6 +127,7 @@ export interface TransactionInput {
   kind: Kind
   amount: number
   category_id: string | null
+  envelope_id: string | null
   date: string
   description: string
   is_business: boolean

@@ -40,10 +40,24 @@ create table recurring_rules (
   created_by uuid references auth.users(id)
 );
 
+create table envelopes (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  name text not null,
+  limit_amount numeric(12,2) not null check (limit_amount > 0),
+  start_date date not null,
+  end_date date not null check (end_date >= start_date),
+  color text,
+  archived boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (household_id, id)
+);
+
 create table transactions (
   id uuid primary key default gen_random_uuid(),
   household_id uuid not null references households(id) on delete cascade,
   category_id uuid references categories(id),
+  envelope_id uuid,
   recurring_rule_id uuid references recurring_rules(id) on delete set null,
   kind text not null check (kind in ('income', 'expense')),
   description text not null,
@@ -52,10 +66,14 @@ create table transactions (
   is_business boolean not null default false,
   created_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
-  unique (recurring_rule_id, date)
+  unique (recurring_rule_id, date),
+  -- Só aponta para caixinha do mesmo household; apagar a caixinha mantém o lançamento.
+  constraint transactions_envelope_fk foreign key (household_id, envelope_id)
+    references envelopes (household_id, id) on delete set null (envelope_id)
 );
 
 create index on transactions (household_id, date desc);
+create index transactions_envelope_idx on transactions (envelope_id) where envelope_id is not null;
 
 -- Segurança (RLS)
 
@@ -72,6 +90,11 @@ alter table members enable row level security;
 alter table categories enable row level security;
 alter table recurring_rules enable row level security;
 alter table transactions enable row level security;
+alter table envelopes enable row level security;
+
+create policy envelopes_all on envelopes
+  for all using (household_id = my_household_id())
+  with check (household_id = my_household_id());
 
 create policy households_select on households
   for select using (id = my_household_id());

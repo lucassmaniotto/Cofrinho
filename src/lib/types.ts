@@ -20,10 +20,22 @@ export interface Category {
   color: string | null
 }
 
+export interface Envelope {
+  id: string
+  household_id: string
+  name: string
+  limit_amount: number | string
+  start_date: string
+  end_date: string
+  color: string | null
+  archived: boolean
+}
+
 export interface Transaction {
   id: string
   household_id: string
   category_id: string | null
+  envelope_id: string | null
   recurring_rule_id: string | null
   kind: Kind
   description: string
@@ -33,6 +45,7 @@ export interface Transaction {
   created_by: string | null
   created_at: string
   categories: { name: string; color: string | null } | null
+  envelopes?: { name: string; color: string | null } | null
 }
 
 export interface RecurringRule {

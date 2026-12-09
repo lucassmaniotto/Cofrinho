@@ -15,6 +15,9 @@ import Setup from './pages/Setup'
 
 const loadReports = () => import('./pages/Reports')
 const Reports = lazy(loadReports)
+const Envelopes = lazy(() => import('./pages/Envelopes'))
+const EnvelopeDetail = lazy(() => import('./pages/EnvelopeDetail'))
+const EnvelopeForm = lazy(() => import('./pages/EnvelopeForm'))
 
 // Baixa o chunk de relatórios em segundo plano para a troca de aba não passar por tela de carregamento.
 setTimeout(loadReports, 1500)
@@ -70,6 +73,19 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route
+            path="caixinhas"
+            element={
+              <Suspense fallback={<Splash />}>
+                <Outlet />
+              </Suspense>
+            }
+          >
+            <Route index element={<Envelopes />} />
+            <Route path="nova" element={<EnvelopeForm />} />
+            <Route path=":id" element={<EnvelopeDetail />} />
+            <Route path=":id/editar" element={<EnvelopeForm />} />
+          </Route>
           <Route path="configuracoes" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCategories } from '../hooks/useCategories'
+import { useEnvelopes } from '../hooks/useEnvelopes'
 import {
   useDeleteTransaction,
   useMostUsedCategories,
   useSaveTransaction,
 } from '../hooks/useTransactions'
 import { useToast } from '../hooks/useToast'
+import { envelopeForDate } from '../lib/envelopes'
 import { formatBRL, parseAmount, sanitizeAmountInput, today } from '../lib/format'
 import type { Kind, Transaction } from '../lib/types'
+import DateInput from './DateInput'
 import { dangerButton, errorMessage, inputClass, labelClass, primaryButton } from './ui'
 import BusinessCheckbox from './BusinessCheckbox'
 
@@ -16,6 +19,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
   const navigate = useNavigate()
   const { data: categories = [] } = useCategories()
   const { data: mostUsed } = useMostUsedCategories()
+  const { data: allEnvelopes = [] } = useEnvelopes()
   const save = useSaveTransaction()
   const remove = useDeleteTransaction()
   const toast = useToast()
@@ -24,6 +28,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
   const [amount, setAmount] = useState(initial ? String(initial.amount).replace('.', ',') : '')
   const [categoryChoice, setCategoryChoice] = useState<string | null | undefined>(initial ? initial.category_id : undefined)
   const [date, setDate] = useState(initial?.date ?? today())
+  const [envelopeChoice, setEnvelopeChoice] = useState<string | null | undefined>(initial ? initial.envelope_id : undefined)
   const [description, setDescription] = useState(initial?.description ?? '')
   const [isBusiness, setIsBusiness] = useState(initial?.is_business ?? false)
   const [error, setError] = useState('')
@@ -44,9 +49,19 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
         ? preferred
         : null
 
+  // Caixinha arquivada continua listada ao editar um lançamento que já pertence a ela.
+  const envelopeOptions = allEnvelopes.filter((e) => !e.archived || e.id === initial?.envelope_id)
+  const envelopeId =
+    kind !== 'expense'
+      ? null
+      : envelopeChoice !== undefined
+        ? envelopeChoice
+        : (envelopeForDate(allEnvelopes, date)?.id ?? null)
+
   function changeKind(next: Kind) {
     setKind(next)
     setCategoryChoice(undefined)
+    if (next === 'income') setEnvelopeChoice(undefined)
   }
 
   async function onSubmit(e: FormEvent) {
@@ -58,7 +73,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
     try {
       await save.mutateAsync({
         id: initial?.id,
-        input: { kind, amount: value, category_id: categoryId, date, description: description.trim(), is_business: isBusiness },
+        input: { kind, amount: value, category_id: categoryId, date,         description: description.trim(), is_business: isBusiness, envelope_id: envelopeId },
       })
       const label = `${kind === 'income' ? 'Entrada' : 'Despesa'} de ${formatBRL(value)}`
       if (initial) {
@@ -69,6 +84,7 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
         setAmount('')
         setDescription('')
         setIsBusiness(false)
+        setEnvelopeChoice(envelopeId)
         amountRef.current?.focus()
       }
     } catch (err) {
@@ -132,9 +148,26 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
         </select>
       </div>
 
+      {kind === 'expense' && envelopeOptions.length > 0 && (
+        <div>
+          <label className={labelClass} htmlFor="envelope">Caixinha</label>
+          <select
+            id="envelope"
+            className={inputClass}
+            value={envelopeId ?? ''}
+            onChange={(e) => setEnvelopeChoice(e.target.value || null)}
+          >
+            <option value="">Nenhuma</option>
+            {envelopeOptions.map((e) => (
+              <option key={e.id} value={e.id}>{e.archived ? `${e.name} (arquivada)` : e.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div>
         <label className={labelClass} htmlFor="date">Data</label>
-        <input id="date" type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} required />
+        <DateInput id="date" value={date} onChange={setDate} required />
       </div>
 
       <div>

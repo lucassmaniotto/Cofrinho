@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuSettings } from 'react-icons/lu'
+import ActiveEnvelopes from '../components/ActiveEnvelopes'
 import MonthPicker from '../components/MonthPicker'
 import Page from '../components/Page'
 import Skeleton from '../components/Skeleton'
@@ -80,6 +81,8 @@ export default function Home() {
       }
     >
       <MonthPicker value={month} onChange={setMonth} />
+
+      <ActiveEnvelopes />
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <div className={card}>

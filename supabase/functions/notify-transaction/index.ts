@@ -47,7 +47,7 @@ async function handle(req: Request) {
   // A leitura passa pelo RLS: só enxerga transações do próprio financeiro.
   const { data: tx } = await userClient
     .from('transactions')
-    .select('household_id, kind, description, amount, created_by, created_at, recurring_rule_id')
+    .select('household_id, kind, description, amount, created_by, created_at, recurring_rule_id, envelope_id')
     .eq('id', transaction_id)
     .maybeSingle()
   if (!tx) return json({ error: 'not found' }, 404)
@@ -59,9 +59,8 @@ async function handle(req: Request) {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const { data: subs } = await admin
     .from('push_subscriptions')
-    .select('endpoint, p256dh, auth')
+    .select('user_id, endpoint, p256dh, auth')
     .eq('household_id', tx.household_id)
-    .neq('user_id', userId)
   if (!subs?.length) return json({ sent: 0 })
 
   webpush.setVapidDetails(
@@ -80,24 +79,88 @@ async function handle(req: Request) {
   const expired: string[] = []
   const failed: { status?: number; message: string }[] = []
   let sent = 0
-  await Promise.all(
-    subs.map(async (s) => {
-      try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
-          TTL: 60 * 60 * 24,
-        })
-        sent++
-      } catch (err) {
-        const { statusCode, body } = err as { statusCode?: number; body?: string }
-        if (statusCode === 404 || statusCode === 410) expired.push(s.endpoint)
-        else {
-          console.error('push failed', statusCode, body, err)
-          failed.push({ status: statusCode, message: body ?? String(err) })
+
+  async function deliver(targets: typeof subs, message: string) {
+    await Promise.all(
+      targets.map(async (s) => {
+        try {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, message, {
+            TTL: 60 * 60 * 24,
+          })
+          sent++
+        } catch (err) {
+          const { statusCode, body } = err as { statusCode?: number; body?: string }
+          if (statusCode === 404 || statusCode === 410) expired.push(s.endpoint)
+          else {
+            console.error('push failed', statusCode, body, err)
+            failed.push({ status: statusCode, message: body ?? String(err) })
+          }
         }
-      }
-    }),
-  )
+      }),
+    )
+  }
+
+  await deliver(subs.filter((s) => s.user_id !== userId), payload)
+
+  // O alerta da caixinha vai para todos (inclusive o autor) e nunca pode derrubar o aviso normal.
+  try {
+    const alert = await envelopeAlert(userClient, tx)
+    if (alert) await deliver(subs, JSON.stringify({ ...alert, url: '/caixinhas' }))
+  } catch (err) {
+    console.error('envelope alert failed', err)
+  }
+
   if (expired.length) await admin.from('push_subscriptions').delete().in('endpoint', expired)
 
   return json({ sent, expired: expired.length, failed })
+}
+
+const PAGE_SIZE = 1000
+
+// Avisa só quando este lançamento cruzou 80% ou 100% do limite (antes < marco <= depois).
+// Se cruzar os dois de uma vez, vale o de 100%. Trabalha em centavos para evitar erro de ponto flutuante.
+async function envelopeAlert(
+  client: ReturnType<typeof createClient>,
+  tx: { kind: string; amount: number | string; envelope_id: string | null },
+) {
+  if (tx.kind !== 'expense' || !tx.envelope_id) return null
+
+  const { data: envelope } = await client
+    .from('envelopes')
+    .select('name, limit_amount')
+    .eq('id', tx.envelope_id)
+    .maybeSingle()
+  if (!envelope) return null
+
+  let after = 0
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await client
+      .from('transactions')
+      .select('amount')
+      .eq('envelope_id', tx.envelope_id)
+      .eq('kind', 'expense')
+      .order('id')
+      .range(offset, offset + PAGE_SIZE - 1)
+    if (error) throw error
+    for (const row of data) after += Math.round(Number(row.amount) * 100)
+    if (data.length < PAGE_SIZE) break
+  }
+
+  const limit = Math.round(Number(envelope.limit_amount) * 100)
+  const before = after - Math.round(Number(tx.amount) * 100)
+  const crossed = (mark: number) => before * 100 < limit * mark && limit * mark <= after * 100
+
+  if (crossed(100)) {
+    return {
+      title: `Caixinha ${envelope.name} estourou`,
+      body: `Passou ${brl.format((after - limit) / 100)} do limite de ${brl.format(limit / 100)}`,
+    }
+  }
+  if (crossed(80)) {
+    return {
+      title: `Caixinha ${envelope.name} chegou a 80%`,
+      body: `Restam ${brl.format((limit - after) / 100)} do limite de ${brl.format(limit / 100)}`,
+    }
+  }
+  return null
 }

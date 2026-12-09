@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom'
-import { LuChartColumn, LuHouse, LuPlus, LuRepeat } from 'react-icons/lu'
+import { LuChartColumn, LuHouse, LuPiggyBank, LuPlus, LuRepeat } from 'react-icons/lu'
 
 const items = [
   { to: '/', label: 'Início', icon: LuHouse, end: true },
   { to: '/lancar', label: 'Lançar', icon: LuPlus, end: false },
+  { to: '/caixinhas', label: 'Caixinhas', icon: LuPiggyBank, end: false },
   { to: '/fixas', label: 'Fixas', icon: LuRepeat, end: false },
   { to: '/relatorios', label: 'Relatórios', icon: LuChartColumn, end: false },
 ]
