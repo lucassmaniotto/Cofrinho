@@ -25,6 +25,7 @@ Ele nasceu de uma necessidade simples: saber, a qualquer momento, quanto entrou,
 
 - **Lançamentos rápidos**: despesas e entradas com valor, categoria, data e descrição. A categoria mais usada já vem selecionada e a data começa em hoje.
 - **Visão do mês**: entradas, despesas e saldo do mês, navegação mês a mês e filtros por pessoa, tipo e categoria.
+- **Modo planilha** (no computador): a lista do mês vira uma tabela editável. Dá para corrigir data, tipo, descrição, categoria, caixinha, valor e CNPJ direto na célula, lançar numa linha no topo e apagar, com o total do período no rodapé.
 - **Saldo contínuo**: a soma do saldo de todos os meses até o mês escolhido, ou seja, quanto sobrou (ou faltou) de verdade.
 - **Contas fixas**: aluguel, salário, internet e outras são lançados automaticamente todo mês. Dá para pausar, editar e definir início e fim.
 - **Caixinhas**: um limite e um período para um objetivo, como uma viagem ou o Natal. A barra de progresso muda de cor perto do limite, mostra quanto resta por dia e detalha o gasto por categoria e por pessoa. Nada é bloqueado.
@@ -50,6 +51,12 @@ Ele nasceu de uma necessidade simples: saber, a qualquer momento, quanto entrou,
     <td align="center"><img src="./docs/screenshots/lancar.png" width="240" alt="Novo lançamento"><br><sub><b>Novo lançamento</b></sub></td>
   </tr>
 </table>
+
+### Modo planilha
+
+No computador, o alternador **Lista / Planilha** da tela inicial troca a lista por uma tabela editável. Enter desce para a linha de baixo, Esc desfaz a edição e a linha do topo lança um novo item. No celular, a lista continua sendo a única visão.
+
+<img src="./docs/screenshots/planilha.png" alt="Modo planilha no computador" width="100%">
 
 ### Caixinhas e contas fixas
 
@@ -113,7 +120,7 @@ Para o modelo de dados, a segurança e as decisões de projeto, veja o [document
 
 1. **Crie sua conta** e informe seu nome. Quem entra primeiro cria o financeiro e recebe um **código de convite**.
 2. **Convide o outro membro**: ele cria a conta e entra com o código (o financeiro aceita até 2 pessoas).
-3. **Instale o app** na tela inicial (no iPhone, em Compartilhar > Adicionar à Tela de Início) e ative as notificações em Configurações.
+3. **Instale o app** na tela inicial (no iPhone, em Compartilhar > Adicionar à Tela de Início) e ative as notificações em Configurações. O passo a passo com imagens, para iPhone e Android, está no [tutorial em PDF](<./docs/Tutorial de Instalação do Cofrinho.pdf>).
 4. **Cadastre as contas fixas** e, se quiser, crie uma caixinha para um objetivo.
 5. A partir daí, é só lançar: o resto (saldos, relatórios e avisos) se atualiza sozinho.
 

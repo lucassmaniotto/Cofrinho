@@ -171,6 +171,22 @@ export function useSaveTransaction() {
   })
 }
 
+/** Atualiza só os campos informados; a promise resolve depois de a lista ser recarregada. */
+export function useUpdateTransaction() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<TransactionInput> }) => {
+      const { error } = await supabase.from('transactions').update(patch).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['transaction'] }),
+      ]),
+  })
+}
+
 export function useDeleteTransaction() {
   const queryClient = useQueryClient()
   return useMutation({

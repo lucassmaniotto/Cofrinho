@@ -235,13 +235,13 @@ src/
     format.ts              moeda (BRL) e datas
   hooks/
     useAuth.ts             sessão e login
-    useTransactions.ts     consulta por mês + realtime
+    useTransactions.ts     consulta por mês, edição parcial + realtime
     useCategories.ts
     useRecurringRules.ts
   pages/
     Login.tsx
     Setup.tsx              criar household ou entrar com código
-    Home.tsx               saldo do mês + lista de lançamentos
+    Home.tsx               saldo do mês + lista ou planilha de lançamentos
     NewTransaction.tsx     entrada ou despesa variável
     Recurring.tsx          contas fixas
     Reports.tsx            relatório por categoria
@@ -250,7 +250,7 @@ src/
     BottomNav.tsx
     MonthPicker.tsx
     TransactionList.tsx
-    TransactionForm.tsx
+    SpreadsheetView.tsx    tabela editável do mês (telas largas)    TransactionForm.tsx
     CategoryChart.tsx
   App.tsx                  rotas + guarda de login
   main.tsx
@@ -350,6 +350,19 @@ const { data } = await supabase
   .lte('date', lastDay)
   .order('date', { ascending: false })
 ```
+
+**Modo planilha**
+
+Em telas largas (a partir de 1024px), um alternador **Lista / Planilha** acima dos lançamentos troca a lista por [SpreadsheetView.tsx](../src/components/SpreadsheetView.tsx), uma tabela editável com os mesmos lançamentos e filtros do mês. A escolha fica salva no `localStorage` (`cofrinho:home-view`). Em telas estreitas o alternador não aparece e a lista é sempre usada. Não exige mudança no banco nem nas políticas de RLS, porque grava na mesma tabela `transactions`.
+
+- **Colunas:** data, tipo, descrição, categoria, caixinha, valor, CNPJ, quem lançou (somente leitura) e apagar. Descrição ocupa o espaço que sobra e as demais têm largura fixa (`colgroup`).
+- **Edição:** texto, data e valor são gravados ao sair da célula; tipo, categoria, caixinha e CNPJ, ao escolher. Enter desce para a mesma coluna da linha de baixo e Esc descarta a edição. Valor zerado ou inválido, descrição vazia e data inválida são recusados com um aviso, e a célula volta ao valor anterior.
+- **Atualização parcial:** cada célula envia só o campo alterado (`useUpdateTransaction`), para que duas edições seguidas na mesma linha não sobrescrevam uma à outra com dados antigos.
+- **Realtime:** enquanto uma célula está em edição, a recarga disparada por uma mudança do outro membro não sobrescreve o que está sendo digitado.
+- **Regras de consistência:** trocar o tipo zera a categoria (as categorias são por tipo) e, ao virar entrada, também a caixinha, que só vale para despesa.
+- **Novo lançamento:** a linha do topo usa o mesmo `useSaveTransaction` do formulário, com categoria mais usada e caixinha pela data pré-selecionadas, e Enter em qualquer campo lança. Por isso o aviso ao outro membro continua sendo enviado.
+- **Rodapé:** quantidade de lançamentos e totais de entradas, despesas e saldo das linhas filtradas.
+- **Limite:** se a data de um lançamento for editada para outro mês, a linha sai da planilha, pois a lista é do mês selecionado.
 
 **Relatório de gastos**
 

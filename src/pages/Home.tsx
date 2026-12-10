@@ -5,6 +5,7 @@ import ActiveEnvelopes from '../components/ActiveEnvelopes'
 import MonthPicker from '../components/MonthPicker'
 import Page from '../components/Page'
 import Skeleton from '../components/Skeleton'
+import SpreadsheetView from '../components/SpreadsheetView'
 import TransactionList from '../components/TransactionList'
 import { inputClass } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
@@ -20,11 +21,20 @@ import {
 } from '../lib/format'
 import type { Kind } from '../lib/types'
 
+type View = 'list' | 'sheet'
+const VIEW_KEY = 'cofrinho:home-view'
+
 export default function Home() {
   const [month, setMonth] = useState(currentMonthKey)
+  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'sheet' ? 'sheet' : 'list'))
   const [kindFilter, setKindFilter] = useState<Kind | 'all'>('all')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [userFilter, setUserFilter] = useState('')
+
+  function changeView(next: View) {
+    setView(next)
+    localStorage.setItem(VIEW_KEY, next)
+  }
 
   const { mutate: generate } = useGenerateRecurring()
   const generated = useRef(false)
@@ -73,6 +83,7 @@ export default function Home() {
 
   return (
     <Page
+      wide={view === 'sheet'}
       title={member?.display_name ? `Olá, ${member.display_name}!` : 'Cofrinho'}
       action={
         <Link to="/configuracoes" aria-label="Configurações" className="text-2xl text-slate-500">
@@ -155,10 +166,34 @@ export default function Home() {
       </div>
 
       <div className="mt-4">
+        <div className="mb-3 hidden justify-end lg:flex" role="group" aria-label="Modo de visualização">
+          <div className="flex rounded-xl bg-slate-200 p-1 text-sm font-semibold">
+            {(['list', 'sheet'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => changeView(v)}
+                className={`rounded-lg px-4 py-1.5 ${view === v ? 'bg-surface text-brand-700 shadow-sm' : 'text-slate-500'}`}
+              >
+                {v === 'list' ? 'Lista' : 'Planilha'}
+              </button>
+            ))}
+          </div>
+        </div>
         {error ? (
           <p role="alert" className="animate-fade-in rounded-lg bg-red-50 p-3 text-sm text-red-700">Não foi possível carregar os lançamentos.</p>
         ) : isLoading ? (
           <Skeleton rows={5} />
+        ) : view === 'sheet' ? (
+          <>
+            <div className="lg:hidden">
+              <TransactionList transactions={filtered} memberNames={memberNames} />
+            </div>
+            <div className="hidden lg:block">
+              <SpreadsheetView transactions={filtered} memberNames={memberNames} />
+            </div>
+          </>
         ) : (
           <TransactionList transactions={filtered} memberNames={memberNames} />
         )}
