@@ -20,8 +20,11 @@ export interface Category {
   color: string | null
 }
 
+export type EnvelopeKind = 'spending' | 'saving'
+
 export interface Envelope {
   id: string
+  kind: EnvelopeKind
   household_id: string
   name: string
   limit_amount: number | string

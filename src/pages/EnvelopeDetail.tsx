@@ -3,25 +3,88 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import CategoryChart, { type CategoryTotal } from '../components/CategoryChart'
 import { EnvelopeBar, EnvelopeStats } from '../components/EnvelopeProgress'
 import Page from '../components/Page'
+import { SavingBar, SavingStats } from '../components/SavingProgress'
 import Skeleton from '../components/Skeleton'
 import TransactionList from '../components/TransactionList'
 import { cardClass, dangerButton, errorMessage, secondaryButton } from '../components/ui'
-import { useArchiveEnvelope, useDeleteEnvelope, useEnvelopeTransactions, useEnvelopes } from '../hooks/useEnvelopes'
+import {
+  useArchiveEnvelope,
+  useCurrentBalance,
+  useDeleteEnvelope,
+  useEnvelopeTransactions,
+  useEnvelopes,
+} from '../hooks/useEnvelopes'
 import { useMembers } from '../hooks/useHousehold'
 import { useToast } from '../hooks/useToast'
-import { envelopeProgress } from '../lib/envelopes'
+import { envelopeProgress, savingProgress } from '../lib/envelopes'
 import { formatBRL, today } from '../lib/format'
+import type { Envelope } from '../lib/types'
 
-export default function EnvelopeDetail() {
-  const { id } = useParams()
+function BackLink() {
+  return <Link to="/caixinhas" className="text-sm text-brand-700 underline">Voltar</Link>
+}
+
+function EnvelopeActions({ envelope, deleteMessage }: { envelope: Envelope; deleteMessage: string }) {
   const navigate = useNavigate()
   const toast = useToast()
-  const { data: envelopes, isLoading } = useEnvelopes()
-  const { data: transactions = [], isLoading: loadingTx, error } = useEnvelopeTransactions(id)
-  const { data: members = [] } = useMembers()
   const archive = useArchiveEnvelope()
   const remove = useDeleteEnvelope()
-  const envelope = envelopes?.find((e) => e.id === id)
+
+  async function toggleArchive() {
+    try {
+      await archive.mutateAsync({ id: envelope.id, archived: !envelope.archived })
+      toast.show(envelope.archived ? 'Caixinha desarquivada.' : 'Caixinha arquivada.', 'info')
+    } catch (err) {
+      toast.show(errorMessage(err), 'info')
+    }
+  }
+
+  async function onDelete() {
+    if (!confirm(deleteMessage)) return
+    try {
+      await remove.mutateAsync(envelope.id)
+      toast.show('Caixinha apagada.', 'info')
+      navigate('/caixinhas', { replace: true })
+    } catch (err) {
+      toast.show(errorMessage(err), 'info')
+    }
+  }
+
+  return (
+    <div className="mt-6 flex gap-2">
+      <Link to={`/caixinhas/${envelope.id}/editar`} className={`${secondaryButton} flex-1 text-center`}>Editar</Link>
+      <button className={`${secondaryButton} flex-1`} onClick={toggleArchive} disabled={archive.isPending}>
+        {envelope.archived ? 'Desarquivar' : 'Arquivar'}
+      </button>
+      <button className={dangerButton} onClick={onDelete} disabled={remove.isPending}>Apagar</button>
+    </div>
+  )
+}
+
+function SavingDetail({ envelope }: { envelope: Envelope }) {
+  const balance = useCurrentBalance()
+  const progress = savingProgress(envelope, balance ?? 0, today())
+
+  return (
+    <Page title={envelope.name} action={<BackLink />}>
+      <section className={`${cardClass} space-y-2`}>
+        <SavingBar progress={progress} label={`Meta da caixinha ${envelope.name}`} />
+        <SavingStats progress={progress} target={envelope.limit_amount} startDate={envelope.start_date} endDate={envelope.end_date} />
+        {envelope.archived && <p className="text-xs text-slate-500">Arquivada</p>}
+      </section>
+
+      <p className="mt-4 text-sm text-slate-500">
+        O valor guardado é o seu saldo contínuo atual{balance !== undefined && ` (${formatBRL(balance)})`}, limitado à meta. Ele muda sozinho conforme você lança entradas e despesas.
+      </p>
+
+      <EnvelopeActions envelope={envelope} deleteMessage={`Apagar a meta "${envelope.name}"?`} />
+    </Page>
+  )
+}
+
+function SpendingDetail({ envelope }: { envelope: Envelope }) {
+  const { data: transactions = [], isLoading: loadingTx, error } = useEnvelopeTransactions(envelope.id)
+  const { data: members = [] } = useMembers()
 
   const memberNames = useMemo(() => Object.fromEntries(members.map((m) => [m.user_id, m.display_name])), [members])
 
@@ -52,42 +115,10 @@ export default function EnvelopeDetail() {
     }
   }, [transactions, memberNames])
 
-  if (isLoading) return <Page title="Caixinha"><Skeleton rows={4} /></Page>
-  if (!envelope) {
-    return (
-      <Page title="Caixinha" action={<Link to="/caixinhas" className="text-sm text-brand-700 underline">Voltar</Link>}>
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Caixinha não encontrada.</p>
-      </Page>
-    )
-  }
-
   const progress = envelopeProgress(envelope, spent, today())
 
-  async function toggleArchive() {
-    try {
-      await archive.mutateAsync({ id: envelope!.id, archived: !envelope!.archived })
-      toast.show(envelope!.archived ? 'Caixinha desarquivada.' : 'Caixinha arquivada.', 'info')
-    } catch (err) {
-      toast.show(errorMessage(err), 'info')
-    }
-  }
-
-  async function onDelete() {
-    if (!confirm(`Apagar a caixinha "${envelope!.name}"? Os lançamentos permanecem, só perdem a caixinha.`)) return
-    try {
-      await remove.mutateAsync(envelope!.id)
-      toast.show('Caixinha apagada.', 'info')
-      navigate('/caixinhas', { replace: true })
-    } catch (err) {
-      toast.show(errorMessage(err), 'info')
-    }
-  }
-
   return (
-    <Page
-      title={envelope.name}
-      action={<Link to="/caixinhas" className="text-sm text-brand-700 underline">Voltar</Link>}
-    >
+    <Page title={envelope.name} action={<BackLink />}>
       <section className={`${cardClass} space-y-2`}>
         <EnvelopeBar progress={progress} label={`Uso da caixinha ${envelope.name}`} />
         <EnvelopeStats progress={progress} limit={envelope.limit_amount} startDate={envelope.start_date} endDate={envelope.end_date} />
@@ -126,13 +157,26 @@ export default function EnvelopeDetail() {
         </>
       )}
 
-      <div className="mt-6 flex gap-2">
-        <Link to={`/caixinhas/${envelope.id}/editar`} className={`${secondaryButton} flex-1 text-center`}>Editar</Link>
-        <button className={`${secondaryButton} flex-1`} onClick={toggleArchive} disabled={archive.isPending}>
-          {envelope.archived ? 'Desarquivar' : 'Arquivar'}
-        </button>
-        <button className={dangerButton} onClick={onDelete} disabled={remove.isPending}>Apagar</button>
-      </div>
+      <EnvelopeActions
+        envelope={envelope}
+        deleteMessage={`Apagar a caixinha "${envelope.name}"? Os lançamentos permanecem, só perdem a caixinha.`}
+      />
     </Page>
   )
+}
+
+export default function EnvelopeDetail() {
+  const { id } = useParams()
+  const { data: envelopes, isLoading } = useEnvelopes()
+  const envelope = envelopes?.find((e) => e.id === id)
+
+  if (isLoading) return <Page title="Caixinha"><Skeleton rows={4} /></Page>
+  if (!envelope) {
+    return (
+      <Page title="Caixinha" action={<BackLink />}>
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Caixinha não encontrada.</p>
+      </Page>
+    )
+  }
+  return envelope.kind === 'saving' ? <SavingDetail envelope={envelope} /> : <SpendingDetail envelope={envelope} />
 }

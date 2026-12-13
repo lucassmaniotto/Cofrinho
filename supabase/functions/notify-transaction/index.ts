@@ -47,7 +47,7 @@ async function handle(req: Request) {
   // A leitura passa pelo RLS: só enxerga transações do próprio financeiro.
   const { data: tx } = await userClient
     .from('transactions')
-    .select('household_id, kind, description, amount, created_by, created_at, recurring_rule_id, envelope_id')
+    .select('household_id, kind, description, amount, date, created_by, created_at, recurring_rule_id, envelope_id')
     .eq('id', transaction_id)
     .maybeSingle()
   if (!tx) return json({ error: 'not found' }, 404)
@@ -102,10 +102,12 @@ async function handle(req: Request) {
 
   await deliver(subs.filter((s) => s.user_id !== userId), payload)
 
-  // O alerta da caixinha vai para todos (inclusive o autor) e nunca pode derrubar o aviso normal.
+  // Os alertas de caixinha vão para todos (inclusive o autor) e nunca podem derrubar o aviso normal.
   try {
-    const alert = await envelopeAlert(userClient, tx)
-    if (alert) await deliver(subs, JSON.stringify({ ...alert, url: '/caixinhas' }))
+    const alerts = [await envelopeAlert(userClient, tx), ...(await savingAlerts(userClient, tx))]
+    for (const alert of alerts) {
+      if (alert) await deliver(subs, JSON.stringify({ ...alert, url: '/caixinhas' }))
+    }
   } catch (err) {
     console.error('envelope alert failed', err)
   }
@@ -129,6 +131,7 @@ async function envelopeAlert(
     .from('envelopes')
     .select('name, limit_amount')
     .eq('id', tx.envelope_id)
+    .eq('kind', 'spending')
     .maybeSingle()
   if (!envelope) return null
 
@@ -163,4 +166,65 @@ async function envelopeAlert(
     }
   }
   return null
+}
+
+const TIME_ZONE = 'America/Sao_Paulo'
+
+// Metas de economia: o progresso é o saldo contínuo até o fim do mês atual (como no app), limitado
+// à meta. Qualquer lançamento (entrada ou despesa) pode fazer o saldo cruzar 80% ou 100% da meta.
+async function savingAlerts(
+  client: ReturnType<typeof createClient>,
+  tx: { kind: string; amount: number | string; date: string },
+) {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: TIME_ZONE })
+
+  const { data: envelopes, error: envelopesError } = await client
+    .from('envelopes')
+    .select('name, limit_amount')
+    .eq('kind', 'saving')
+    .eq('archived', false)
+    .lte('start_date', today)
+    .gte('end_date', today)
+  if (envelopesError) throw envelopesError
+  if (!envelopes?.length) return []
+
+  // Um lançamento depois do mês atual ainda não entra no saldo contínuo.
+  const [year, month] = today.split('-').map(Number)
+  const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
+  if (tx.date > monthEnd) return []
+
+  let after = 0
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await client
+      .from('transactions')
+      .select('kind, amount')
+      .lte('date', monthEnd)
+      .order('id')
+      .range(offset, offset + PAGE_SIZE - 1)
+    if (error) throw error
+    for (const row of data) after += (row.kind === 'income' ? 1 : -1) * Math.round(Number(row.amount) * 100)
+    if (data.length < PAGE_SIZE) break
+  }
+  const before = after - (tx.kind === 'income' ? 1 : -1) * Math.round(Number(tx.amount) * 100)
+
+  return envelopes.map((envelope) => {
+    const target = Math.round(Number(envelope.limit_amount) * 100)
+    const clamp = (value: number) => Math.min(Math.max(value, 0), target)
+    const saved = clamp(after)
+    const crossed = (mark: number) => clamp(before) * 100 < target * mark && target * mark <= saved * 100
+
+    if (crossed(100)) {
+      return {
+        title: `Meta ${envelope.name} atingida`,
+        body: `O saldo contínuo já cobre os ${brl.format(target / 100)} da meta`,
+      }
+    }
+    if (crossed(80)) {
+      return {
+        title: `Meta ${envelope.name} chegou a 80%`,
+        body: `Faltam ${brl.format((target - saved) / 100)} para os ${brl.format(target / 100)} da meta`,
+      }
+    }
+    return null
+  })
 }

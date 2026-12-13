@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { cumulativeUntil } from '../lib/balance'
+import { currentMonthKey } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { SpentRow } from '../lib/envelopes'
-import type { Envelope, Transaction } from '../lib/types'
+import type { Envelope, EnvelopeKind, Transaction } from '../lib/types'
 import { useMember } from './useHousehold'
+import { useMonthlyTotals } from './useTransactions'
 
 const PAGE_SIZE = 1000
 
@@ -68,10 +71,17 @@ export function useEnvelopeTransactions(envelopeId: string | undefined) {
 
 export interface EnvelopeInput {
   name: string
+  kind: EnvelopeKind
   limit_amount: number
   start_date: string
   end_date: string
   color: string
+}
+
+/** Saldo contínuo até o fim do mês atual, o mesmo exibido na tela inicial. */
+export function useCurrentBalance() {
+  const { data: totals } = useMonthlyTotals()
+  return totals ? cumulativeUntil(totals, currentMonthKey()) : undefined
 }
 
 export function useSaveEnvelope() {

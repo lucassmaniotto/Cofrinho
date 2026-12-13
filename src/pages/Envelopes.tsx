@@ -2,16 +2,38 @@ import { Link } from 'react-router-dom'
 import { LuPlus } from 'react-icons/lu'
 import { EnvelopeBar, EnvelopeStats } from '../components/EnvelopeProgress'
 import Page from '../components/Page'
+import { SavingBar, SavingStats } from '../components/SavingProgress'
 import Skeleton from '../components/Skeleton'
 import { cardClass, primaryButton } from '../components/ui'
-import { useEnvelopeSpent, useEnvelopes } from '../hooks/useEnvelopes'
-import { envelopeProgress, totalsBy } from '../lib/envelopes'
+import { useCurrentBalance, useEnvelopeSpent, useEnvelopes } from '../hooks/useEnvelopes'
+import { envelopeProgress, savingProgress, totalsBy } from '../lib/envelopes'
 import { today } from '../lib/format'
 import type { Envelope } from '../lib/types'
+
+function SpendingSummary({ envelope, spent, now }: { envelope: Envelope; spent: number; now: string }) {
+  const progress = envelopeProgress(envelope, spent, now)
+  return (
+    <>
+      <EnvelopeBar progress={progress} label={`Uso da caixinha ${envelope.name}`} />
+      <EnvelopeStats progress={progress} limit={envelope.limit_amount} startDate={envelope.start_date} endDate={envelope.end_date} />
+    </>
+  )
+}
+
+function SavingSummary({ envelope, balance, now }: { envelope: Envelope; balance: number; now: string }) {
+  const progress = savingProgress(envelope, balance, now)
+  return (
+    <>
+      <SavingBar progress={progress} label={`Meta da caixinha ${envelope.name}`} />
+      <SavingStats progress={progress} target={envelope.limit_amount} startDate={envelope.start_date} endDate={envelope.end_date} />
+    </>
+  )
+}
 
 export default function Envelopes() {
   const { data: envelopes = [], isLoading, error } = useEnvelopes()
   const { data: spentRows = [] } = useEnvelopeSpent()
+  const balance = useCurrentBalance() ?? 0
 
   const now = today()
   const spentById = totalsBy(spentRows, (r) => r.envelope_id!)
@@ -32,7 +54,7 @@ export default function Envelopes() {
       }
     >
       <p className="mb-4 text-sm text-slate-500">
-        Caixinhas agrupam despesas com um limite e um período. Os gastos continuam nos saldos e relatórios normais; ao chegar perto do limite, a barra muda de cor, mas nada é bloqueado.
+        Controle um gasto com um limite ou junte dinheiro com uma meta e um prazo. Nada é bloqueado: os gastos seguem nos saldos e relatórios, e as metas usam o seu saldo contínuo atual (limitado à meta).
       </p>
       {error ? (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">Não foi possível carregar as caixinhas.</p>
@@ -48,7 +70,12 @@ export default function Envelopes() {
               <h2 className="mb-2 px-1 text-sm font-medium text-slate-500">{g.title}</h2>
               <ul className="space-y-3">
                 {g.items.map((e, i) => {
-                  const progress = envelopeProgress(e, spentById.get(e.id) ?? 0, now)
+                  const body =
+                    e.kind === 'saving' ? (
+                      <SavingSummary envelope={e} balance={balance} now={now} />
+                    ) : (
+                      <SpendingSummary envelope={e} spent={spentById.get(e.id) ?? 0} now={now} />
+                    )
                   return (
                     <li key={e.id} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }} className="animate-fade-up">
                       <Link
@@ -58,9 +85,9 @@ export default function Envelopes() {
                         <p className="flex items-center gap-2 font-semibold">
                           <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: e.color ?? '#94a3b8' }} aria-hidden />
                           <span className="truncate">{e.name}</span>
+                          {e.kind === 'saving' && <span className="ml-auto shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">Meta</span>}
                         </p>
-                        <EnvelopeBar progress={progress} label={`Uso da caixinha ${e.name}`} />
-                        <EnvelopeStats progress={progress} limit={e.limit_amount} startDate={e.start_date} endDate={e.end_date} />
+                        {body}
                       </Link>
                     </li>
                   )

@@ -28,11 +28,13 @@ Ele nasceu de uma necessidade simples: saber, a qualquer momento, quanto entrou,
 - **Modo planilha** (no computador): a lista do mês vira uma tabela editável. Dá para corrigir data, tipo, descrição, categoria, caixinha, valor e CNPJ direto na célula, lançar numa linha no topo e apagar, com o total do período no rodapé.
 - **Saldo contínuo**: a soma do saldo de todos os meses até o mês escolhido, ou seja, quanto sobrou (ou faltou) de verdade.
 - **Contas fixas**: aluguel, salário, internet e outras são lançados automaticamente todo mês. Dá para pausar, editar e definir início e fim.
-- **Caixinhas**: um limite e um período para um objetivo, como uma viagem ou o Natal. A barra de progresso muda de cor perto do limite, mostra quanto resta por dia e detalha o gasto por categoria e por pessoa. Nada é bloqueado.
+- **Caixinhas**: dois tipos, escolhidos ao criar.
+  - **Controlar um gasto**: um limite e um período para um objetivo, como uma viagem ou o Natal. A barra de progresso muda de cor perto do limite, mostra quanto resta por dia e detalha o gasto por categoria e por pessoa. Nada é bloqueado.
+  - **Juntar dinheiro** (meta de economia): um valor e um prazo, como uma reserva de emergência. O progresso usa o seu saldo contínuo atual, limitado à meta. O app estima quanto guardar por mês, por semana e por dia, avisa quando você está abaixo do ritmo e marca a meta como atingida. As metas não recebem despesas.
 - **Relatórios**: resumo por mês, 3 meses ou ano, com comparação com o período anterior, evolução do saldo, despesas por categoria e saldo por pessoa.
 - **Relatório de CNPJ**: marque um lançamento como relacionado ao CNPJ e veja entradas, despesas e resultado separados, sem sair do saldo geral.
 - **Tempo real**: o lançamento de um aparece na tela do outro sem recarregar.
-- **Notificações push**: aviso quando o outro lança algo e alerta quando uma caixinha chega a 80% e 100% do limite.
+- **Notificações push**: aviso quando o outro lança algo e alerta quando uma caixinha de gasto chega a 80% e 100% do limite, ou quando uma meta de economia chega a 80% e 100% do valor.
 - **Tema claro, escuro ou do sistema**.
 - **Categorias personalizáveis**: nome e cor de cada uma, para despesas e entradas.
 - **Backup em CSV** de todos os lançamentos.
@@ -62,9 +64,14 @@ No computador, o alternador **Lista / Planilha** da tela inicial troca a lista p
 
 <table>
   <tr>
-    <td align="center"><img src="./docs/screenshots/caixinhas.png" width="240" alt="Lista de caixinhas"><br><sub><b>Caixinhas ativas e encerradas</b></sub></td>
-    <td align="center"><img src="./docs/screenshots/caixinha-detalhe.png" width="240" alt="Detalhe de uma caixinha"><br><sub><b>Detalhe: gasto por categoria e por pessoa</b></sub></td>
+    <td align="center"><img src="./docs/screenshots/caixinhas.png" width="240" alt="Lista de caixinhas"><br><sub><b>Caixinhas de gasto e metas de economia</b></sub></td>
+    <td align="center"><img src="./docs/screenshots/caixinha-detalhe.png" width="240" alt="Detalhe de uma caixinha de gasto"><br><sub><b>Gasto: por categoria e por pessoa</b></sub></td>
+    <td align="center"><img src="./docs/screenshots/caixinha-meta.png" width="240" alt="Detalhe de uma meta de economia"><br><sub><b>Meta: progresso e quanto guardar</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/screenshots/caixinha-nova.png" width="240" alt="Nova caixinha: juntar dinheiro"><br><sub><b>Nova caixinha: controlar ou juntar</b></sub></td>
     <td align="center"><img src="./docs/screenshots/fixas.png" width="240" alt="Contas fixas"><br><sub><b>Contas fixas automáticas</b></sub></td>
+    <td></td>
   </tr>
 </table>
 
@@ -121,7 +128,7 @@ Para o modelo de dados, a segurança e as decisões de projeto, veja o [document
 1. **Crie sua conta** e informe seu nome. Quem entra primeiro cria o financeiro e recebe um **código de convite**.
 2. **Convide o outro membro**: ele cria a conta e entra com o código (o financeiro aceita até 2 pessoas).
 3. **Instale o app** na tela inicial (no iPhone, em Compartilhar > Adicionar à Tela de Início) e ative as notificações em Configurações. O passo a passo com imagens, para iPhone e Android, está no [tutorial em PDF](<./docs/Tutorial de Instalação do Cofrinho.pdf>).
-4. **Cadastre as contas fixas** e, se quiser, crie uma caixinha para um objetivo.
+4. **Cadastre as contas fixas** e, se quiser, crie uma caixinha para controlar um gasto ou juntar dinheiro até uma data.
 5. A partir daí, é só lançar: o resto (saldos, relatórios e avisos) se atualiza sozinho.
 
 ## Licença, termos e privacidade
@@ -135,7 +142,7 @@ O passo a passo abaixo cobre o ambiente local, o deploy e as notificações push
 
 ## Rodando localmente
 
-1. No Supabase, rode [supabase/schema.sql](./supabase/schema.sql) no editor SQL. Se o banco já existia, rode apenas as migrações novas de [supabase/migrations](./supabase/migrations) (ex.: `001_is_business.sql`, que adiciona a marcação de CNPJ; `005_envelopes.sql`, que cria as caixinhas e exige Postgres 15+).
+1. No Supabase, rode [supabase/schema.sql](./supabase/schema.sql) no editor SQL. Se o banco já existia, rode apenas as migrações novas de [supabase/migrations](./supabase/migrations) (ex.: `001_is_business.sql`, que adiciona a marcação de CNPJ; `005_envelopes.sql`, que cria as caixinhas e exige Postgres 15+; `006_envelope_savings.sql`, que adiciona as metas de economia às caixinhas).
 2. Copie `.env.example` para `.env` e preencha a URL e a chave `anon` (nunca a `service_role`).
 3. `npm install` e `npm run dev`.
 
@@ -155,7 +162,7 @@ Hospedagem estática (Vercel, Netlify ou Cloudflare Pages): build `npm run build
 
 ## Notificações push
 
-Quando alguém lança uma despesa ou entrada, o outro membro recebe uma notificação (contas fixas geradas automaticamente não notificam). Se uma despesa lançada em uma caixinha fizer o gasto cruzar 80% ou 100% do limite, os dois membros (inclusive quem lançou) recebem um alerta extra, uma única vez por marco. Funciona no plano free do Supabase.
+Quando alguém lança uma despesa ou entrada, o outro membro recebe uma notificação (contas fixas geradas automaticamente não notificam). Se uma despesa lançada em uma caixinha de gasto fizer o gasto cruzar 80% ou 100% do limite, os dois membros (inclusive quem lançou) recebem um alerta extra, uma única vez por marco. O mesmo vale para as metas de economia ativas: se um lançamento (entrada ou despesa) fizer o saldo contínuo cruzar 80% ou 100% da meta, os dois recebem o alerta. Funciona no plano free do Supabase.
 
 1. Gere as chaves VAPID: `npx web-push generate-vapid-keys`. A pública vai em `VITE_VAPID_PUBLIC_KEY` (`.env` e Vercel); a privada nunca vai para o repositório.
 2. Rode [supabase/migrations/004_push_subscriptions.sql](./supabase/migrations/004_push_subscriptions.sql) no editor SQL (bancos novos já a recebem via `schema.sql`).
@@ -168,4 +175,4 @@ Quando alguém lança uma despesa ou entrada, o outro membro recebe uma notifica
 
 O service worker personalizado fica em [src/sw.ts](./src/sw.ts) (`injectManifest`).
 
-Depois de alterar a função (ex.: alertas de caixinha), publique de novo: `supabase functions deploy notify-transaction`. Nenhum secret novo é necessário.
+Depois de alterar a função (ex.: alertas de caixinha ou de meta), publique de novo: `supabase functions deploy notify-transaction`. Nenhum secret novo é necessário.

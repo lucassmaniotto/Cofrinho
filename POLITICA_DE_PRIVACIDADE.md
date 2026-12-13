@@ -46,7 +46,7 @@ O app não carrega fontes, scripts, anúncios nem rastreadores de terceiros, e n
 
 ## 5. Notificações
 
-O texto da notificação ("Fulano lançou uma despesa", valor e descrição) é montado no servidor e enviado ao outro aparelho do financeiro. As notificações geradas por contas fixas automáticas não são enviadas. Se alguém lançar uma despesa que faça a caixinha chegar a 80% ou 100% do limite, os dois membros recebem um alerta.
+O texto da notificação ("Fulano lançou uma despesa", valor e descrição) é montado no servidor e enviado ao outro aparelho do financeiro. As notificações geradas por contas fixas automáticas não são enviadas. Se alguém lançar uma despesa que faça uma caixinha de gasto chegar a 80% ou 100% do limite, ou um lançamento (entrada ou despesa) que faça o saldo contínuo chegar a 80% ou 100% de uma meta de economia, os dois membros recebem um alerta.
 
 ## 6. Por quanto tempo guardamos
 

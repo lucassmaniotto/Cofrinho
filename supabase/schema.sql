@@ -49,6 +49,8 @@ create table envelopes (
   end_date date not null check (end_date >= start_date),
   color text,
   archived boolean not null default false,
+  -- 'spending': limite de gasto; 'saving': meta de valor a guardar (limit_amount é a meta).
+  kind text not null default 'spending' check (kind in ('spending', 'saving')),
   created_at timestamptz not null default now(),
   unique (household_id, id)
 );

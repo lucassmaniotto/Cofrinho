@@ -49,8 +49,8 @@ export default function TransactionForm({ initial }: { initial?: Transaction }) 
         ? preferred
         : null
 
-  // Caixinha arquivada continua listada ao editar um lançamento que já pertence a ela.
-  const envelopeOptions = allEnvelopes.filter((e) => !e.archived || e.id === initial?.envelope_id)
+  // Metas de economia não recebem despesas. Caixinha arquivada continua listada ao editar um lançamento que já pertence a ela.
+  const envelopeOptions = allEnvelopes.filter((e) => e.kind === 'spending' && (!e.archived || e.id === initial?.envelope_id))
   const envelopeId =
     kind !== 'expense'
       ? null

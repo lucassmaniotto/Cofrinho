@@ -143,7 +143,7 @@ function envelopeOptions(envelopes: Envelope[], currentId: string | null) {
     <>
       <option value="">Nenhuma</option>
       {envelopes
-        .filter((e) => !e.archived || e.id === currentId)
+        .filter((e) => e.kind === 'spending' && (!e.archived || e.id === currentId))
         .map((e) => (
           <option key={e.id} value={e.id}>{e.archived ? `${e.name} (arquivada)` : e.name}</option>
         ))}

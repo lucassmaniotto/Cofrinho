@@ -42,7 +42,7 @@ Não guardar dados só no aparelho (localStorage, IndexedDB): eles não sincroni
 
 ## Modelo de dados
 
-Cinco tabelas cobrem tudo: o financeiro compartilhado (households), seus membros, as categorias, as regras de contas fixas e os lançamentos. Rode o SQL abaixo no editor SQL do Supabase.
+Cinco tabelas cobrem o núcleo: o financeiro compartilhado (households), seus membros, as categorias, as regras de contas fixas e os lançamentos. As caixinhas (`envelopes`) são descritas em [Funcionalidades em detalhe](#funcionalidades-em-detalhe). Rode o SQL abaixo no editor SQL do Supabase.
 
 ```sql
 create extension if not exists pgcrypto;
@@ -215,7 +215,7 @@ supabase
 
 ## Estrutura do projeto
 
-São sete telas, uma barra de navegação fixa embaixo (Início, Lançar, Fixas, Relatórios) e uma pasta de hooks que concentra toda a conversa com o Supabase.
+São dez telas, uma barra de navegação fixa embaixo (Início, Lançar, Fixas, Relatórios) e uma pasta de hooks que concentra toda a conversa com o Supabase.
 
 **Criar o projeto**
 
@@ -233,25 +233,34 @@ src/
   lib/
     supabase.ts            cliente Supabase
     format.ts              moeda (BRL) e datas
+    envelopes.ts           progresso das caixinhas (gasto e meta de economia)
   hooks/
     useAuth.ts             sessão e login
     useTransactions.ts     consulta por mês, edição parcial + realtime
     useCategories.ts
     useRecurringRules.ts
+    useEnvelopes.ts        caixinhas, gasto por caixinha e saldo atual
   pages/
     Login.tsx
     Setup.tsx              criar household ou entrar com código
     Home.tsx               saldo do mês + lista ou planilha de lançamentos
     NewTransaction.tsx     entrada ou despesa variável
     Recurring.tsx          contas fixas
+    Envelopes.tsx          lista de caixinhas (gasto e meta)
+    EnvelopeForm.tsx       criar e editar caixinha
+    EnvelopeDetail.tsx     detalhe de uma caixinha
     Reports.tsx            relatório por categoria
     Settings.tsx           código de convite e categorias
   components/
     BottomNav.tsx
     MonthPicker.tsx
     TransactionList.tsx
-    SpreadsheetView.tsx    tabela editável do mês (telas largas)    TransactionForm.tsx
+    SpreadsheetView.tsx    tabela editável do mês (telas largas)
+    TransactionForm.tsx
     CategoryChart.tsx
+    EnvelopeProgress.tsx   barra e resumo da caixinha de gasto
+    SavingProgress.tsx     barra e resumo da meta de economia
+    ActiveEnvelopes.tsx    caixinhas ativas na tela inicial
   App.tsx                  rotas + guarda de login
   main.tsx
 .env                       variáveis do Supabase
@@ -363,6 +372,32 @@ Em telas largas (a partir de 1024px), um alternador **Lista / Planilha** acima d
 - **Novo lançamento:** a linha do topo usa o mesmo `useSaveTransaction` do formulário, com categoria mais usada e caixinha pela data pré-selecionadas, e Enter em qualquer campo lança. Por isso o aviso ao outro membro continua sendo enviado.
 - **Rodapé:** quantidade de lançamentos e totais de entradas, despesas e saldo das linhas filtradas.
 - **Limite:** se a data de um lançamento for editada para outro mês, a linha sai da planilha, pois a lista é do mês selecionado.
+
+**Caixinhas**
+
+Uma caixinha é uma etiqueta com valor e período, na tabela `envelopes`. Não é uma conta separada: o dinheiro continua nos saldos e relatórios normais. A coluna `kind` define o tipo, e `limit_amount` guarda o limite ou a meta, conforme o tipo. As telas ficam em [Envelopes.tsx](../src/pages/Envelopes.tsx), [EnvelopeForm.tsx](../src/pages/EnvelopeForm.tsx) e [EnvelopeDetail.tsx](../src/pages/EnvelopeDetail.tsx), e os cálculos em [envelopes.ts](../src/lib/envelopes.ts).
+
+```sql
+create table envelopes (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households(id) on delete cascade,
+  name text not null,
+  limit_amount numeric(12,2) not null check (limit_amount > 0),
+  start_date date not null,
+  end_date date not null check (end_date >= start_date),
+  color text,
+  archived boolean not null default false,
+  kind text not null default 'spending' check (kind in ('spending', 'saving')),
+  created_at timestamptz not null default now(),
+  unique (household_id, id)
+);
+```
+
+- **Controlar um gasto (`spending`)**: `limit_amount` é quanto se pode gastar. As despesas ligam-se à caixinha por `transactions.envelope_id` (a chave composta impede apontar para caixinha de outro household). O progresso é gasto ÷ limite, com aviso em 80% e 100% e o valor restante por dia (`envelopeProgress`). Nada é bloqueado, e a tela de detalhe agrupa o gasto por categoria e por pessoa. A caixinha de gasto ativa na data é pré-selecionada ao lançar, se for a única.
+- **Juntar dinheiro (`saving`)**: `limit_amount` é a meta e `end_date` é o prazo. O valor guardado não é gravado: é o **saldo contínuo até o mês atual** (o mesmo da tela inicial), limitado entre 0 e a meta (`savingProgress`). Por isso muda sozinho com os lançamentos, e várias metas contam o mesmo saldo.
+- **Ritmo e estimativa**: o ritmo ideal é linear do início ao prazo e só conta os dias já concluídos, então no primeiro dia o esperado é zero. A diferença entre o esperado e o guardado vira o aviso "Atrasado em R$ X". O app sugere quanto guardar por dia, por semana e por mês para fechar a meta e, no formulário, mostra essa estimativa ao vivo enquanto se digita valor e datas.
+- **Regras de consistência**: metas não aparecem nos seletores de caixinha de lançamentos e da planilha, e o tipo não pode ser mudado depois de criada a caixinha.
+- **Notificações**: a Edge Function `notify-transaction` avisa os dois membros quando um lançamento cruza 80% ou 100% do limite de uma caixinha de gasto e, para metas ativas (não arquivadas e dentro do período), quando um lançamento de qualquer tipo faz o saldo contínuo cruzar 80% ou 100% da meta. O alerta é por marco, só no sentido de subida, e as contas fixas automáticas não disparam nada.
 
 **Relatório de gastos**
 

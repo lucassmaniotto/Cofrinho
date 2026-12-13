@@ -8,7 +8,7 @@ Ao criar uma conta ou usar o aplicativo, você concorda com o que está abaixo. 
 
 ## 1. O que é o serviço
 
-O Cofrinho em Dia permite registrar entradas e despesas, contas fixas mensais e caixinhas (limite de gastos por período), ver relatórios e receber notificações. Os dados ficam em um "financeiro" compartilhado por **até 2 pessoas**.
+O Cofrinho em Dia permite registrar entradas e despesas, contas fixas mensais e caixinhas (limite de gastos ou meta de economia por período), ver relatórios e receber notificações. Os dados ficam em um "financeiro" compartilhado por **até 2 pessoas**.
 
 O aplicativo é uma ferramenta de **organização pessoal**. Ele não é um serviço bancário, não movimenta dinheiro, não se conecta a contas bancárias e não oferece consultoria financeira, contábil ou tributária. Os relatórios, inclusive o de CNPJ, não substituem um contador nem servem como declaração fiscal.
 
